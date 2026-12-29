@@ -2892,6 +2892,59 @@ recalcAll();
       verifierMdp();
     }
   });
+
+  function renderBdd() {
+  var tbody = document.querySelector("#tbl-bdd tbody");
+  if (!tbody) return;
+  tbody.innerHTML = "";
+
+  state.bdd.forEach(function(b, bi) {
+    var tr = document.createElement("tr");
+    if (b.color) tr.style.color = b.color;
+
+    var tdNom = document.createElement("td");
+    tdNom.contentEditable = "true";
+    tdNom.textContent = b.nom;
+    tdNom.onblur = function() { renameBddItem(bi, this.innerText); };
+
+    var tdPoids = document.createElement("td");
+    tdPoids.className = "num";
+    tdPoids.contentEditable = "true";
+    tdPoids.textContent = b.poids;
+    tdPoids.onblur = function() {
+      state.bdd[bi].poids = parseNum(this.innerText);
+      recalcAll();
+    };
+
+    tr.append(tdNom, tdPoids);
+
+    for (var p = 0; p < 16; p++) {
+      var tdP = document.createElement("td");
+      tdP.className = "num";
+      tdP.contentEditable = "true";
+      tdP.textContent = b.prix[p] || 0;
+      tdP.onblur = (function(pIdx) {
+        return function() {
+          state.bdd[bi].prix[pIdx] = parseNum(this.innerText);
+          recalcAll();
+        };
+      })(p);
+      tr.appendChild(tdP);
+    }
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { deleteBddItem(bi); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+
+    tbody.appendChild(tr);
+  });
+}
+
 </script>
 
 </body>
