@@ -2293,118 +2293,333 @@ var tdPhase = document.createElement("td");
     }
 
 }
-function renderBdd() {
-  var tbody = document.querySelector("#tbl-bdd tbody");
-  if (!tbody) return;
-  tbody.innerHTML = "";
+function renderCoffres() {
+  var container = document.getElementById("coffres-container");
+  container.innerHTML = "";
+
+  var redShades = [
+    { bg: "#2b1116", border: "#7f1d1d" },
+    { bg: "#36161d", border: "#991b1b" },
+    { bg: "#421b24", border: "#b91c1c" },
+    { bg: "#4f212b", border: "#dc2626" },
+    { bg: "#5c2733", border: "#ef4444" }
+  ];
+
+  state.coffres.forEach(function(c, ci) {
+    var totalPoids = 0;
+    var shade = redShades[ci % redShades.length];
+
+    var card = document.createElement("div");
+    card.className = "card";
+    card.style.backgroundColor = shade.bg;
+    card.style.borderColor = shade.border;
+    card.style.padding = "8px 10px";
+    card.style.marginBottom = "0";
+
+    var h2 = document.createElement("h2");
+    h2.style.flexDirection = "column";
+    h2.style.alignItems = "stretch";
+    h2.style.gap = "4px";
+    h2.style.borderBottomColor = shade.border;
+
+    var topRow = document.createElement("div");
+    topRow.style.display = "flex";
+    topRow.style.justifyContent = "space-between";
+    topRow.style.alignItems = "center";
+
+    var spanNom = document.createElement("span");
+    spanNom.contentEditable = "true";
+    spanNom.style.color = "#fff";
+    spanNom.style.fontSize = "11px";
+    spanNom.textContent = c.nom;
+    spanNom.onblur = function() { state.coffres[ci].nom = this.innerText; saveAll(); };
+
+    var btnAdd = document.createElement("button");
+    btnAdd.textContent = "+ Ligne";
+    btnAdd.style.background = "rgba(0,0,0,0.35)";
+    btnAdd.style.borderColor = shade.border;
+    btnAdd.style.padding = "2px 6px";
+    btnAdd.style.fontSize = "10px";
+    btnAdd.onclick = addCoffreItem;
+
+    topRow.append(spanNom, btnAdd);
+
+    var spanPoids = document.createElement("div");
+    spanPoids.style.fontSize = "11px";
+    spanPoids.style.color = "#fca5a5";
+    spanPoids.style.fontWeight = "bold";
+
+    h2.append(topRow, spanPoids);
+
+    var saleBox = document.createElement("div");
+    saleBox.style.display = "flex";
+    saleBox.style.justifyContent = "space-between";
+    saleBox.style.alignItems = "center";
+    saleBox.style.background = "rgba(0,0,0,0.35)";
+    saleBox.style.border = "1px solid " + shade.border;
+    saleBox.style.borderRadius = "4px";
+    saleBox.style.padding = "4px 8px";
+    saleBox.style.marginBottom = "6px";
+
+    var saleLbl = document.createElement("span");
+    saleLbl.style.fontSize = "11px";
+    saleLbl.style.color = "#fde047";
+    saleLbl.style.fontWeight = "600";
+    saleLbl.textContent = "Argent sale :";
+
+    var saleVal = document.createElement("span");
+    saleVal.contentEditable = "true";
+    saleVal.style.fontSize = "12px";
+    saleVal.style.fontWeight = "bold";
+    saleVal.style.color = "#facc15";
+    saleVal.style.cursor = "text";
+    saleVal.textContent = fmt(c.items["Argent sale"] || 0) + " $";
+    saleVal.onblur = function() {
+      state.coffres[ci].items["Argent sale"] = Math.max(0, parseNum(this.innerText));
+      recalcAll();
+    };
+    saleBox.append(saleLbl, saleVal);
+
+    var tbl = document.createElement("table");
+    tbl.style.fontSize = "12px";
+    tbl.style.marginBottom = "0";
+
+    var theadHtml = "<thead><tr><th style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Objet</th>";
+    if (showPoidsCoffres) {
+      theadHtml += "<th class='num' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Poids</th>";
+    }
+    theadHtml += "<th class='num' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Qté</th>";
+    if (showDelCoffres) {
+      theadHtml += "<th class='center' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 4px;width:28px;'></th>";
+    }
+    theadHtml += "</tr></thead>";
+    tbl.innerHTML = theadHtml;
+
+    var tbody = document.createElement("tbody");
+
+    state.bdd.forEach(function(b, bi) {
+      if (b.nom.toLowerCase() === "argent sale") return;
+
+      var qte = c.items[b.nom] || 0;
+      var p = +(qte * b.poids).toFixed(2);
+      totalPoids += p;
+
+      var tr = document.createElement("tr");
+      tr.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.03)";
+      if (b.color) tr.style.color = b.color;
+
+      var tdNom = document.createElement("td");
+      tdNom.contentEditable = "true";
+      tdNom.style.padding = "4px 6px";
+      tdNom.style.borderColor = "rgba(255,255,255,0.08)";
+      tdNom.textContent = b.nom;
+      tdNom.onblur = function() { renameBddItem(bi, this.innerText); };
+      tr.appendChild(tdNom);
+
+      if (showPoidsCoffres) {
+        var tdP = document.createElement("td");
+        tdP.className = "num";
+        tdP.style.padding = "4px 6px";
+        tdP.style.borderColor = "rgba(255,255,255,0.08)";
+        tdP.textContent = p;
+        tr.appendChild(tdP);
+      }
+
+      var tdQ = document.createElement("td");
+      tdQ.className = "num";
+      tdQ.contentEditable = "true";
+      tdQ.style.padding = "4px 6px";
+      tdQ.style.borderColor = "rgba(255,255,255,0.08)";
+      tdQ.style.fontWeight = qte > 0 ? "bold" : "normal";
+      tdQ.style.color = b.color ? b.color : (qte > 0 ? "#ffffff" : "rgba(255,255,255,0.45)");
+      tdQ.textContent = qte;
+      tdQ.onblur = function() { state.coffres[ci].items[b.nom] = parseNum(this.innerText); recalcAll(); };
+      tr.appendChild(tdQ);
+
+      if (showDelCoffres) {
+        var tdDel = document.createElement("td");
+        tdDel.className = "center";
+        tdDel.style.padding = "2px";
+        tdDel.style.borderColor = "rgba(255,255,255,0.08)";
+        var btnDel = document.createElement("button");
+        btnDel.className = "btn-del";
+        btnDel.textContent = "✕";
+        btnDel.onclick = function() { deleteBddItem(bi); };
+        tdDel.appendChild(btnDel);
+        tr.appendChild(tdDel);
+      }
+
+      tbody.appendChild(tr);
+    });
+
+    spanPoids.textContent = "Poids total : " + totalPoids.toFixed(2) + " kg";
+    tbl.appendChild(tbody);
+    card.append(h2, saleBox, tbl);
+    container.appendChild(card);
+  });
+  if (!state.calcRecel.overrides) state.calcRecel.overrides = {};
+  var globBody = document.querySelector("#tbl-recel-global tbody");
+  var calcBody = document.querySelector("#tbl-calc-recel tbody");
+  var contactSel = document.getElementById("calc-recel-contact");
+  var membreSel = document.getElementById("calc-recel-membre");
+
+  if (contactSel.options.length === 0) {
+    FACTIONS_BDD.forEach(function(f) {
+      var o = document.createElement("option");
+      o.value = f;
+      o.textContent = f;
+      if (f === state.calcRecel.contact) o.selected = true;
+      contactSel.appendChild(o);
+    });
+  }
+
+  var prevMembre = membreSel.value;
+  membreSel.innerHTML = "";
+  state.membres.forEach(function(m) {
+    if (m.nom && m.nom !== "?") {
+      var om = document.createElement("option");
+      om.value = m.nom;
+      om.textContent = m.nom;
+      membreSel.appendChild(om);
+    }
+  });
+  if (prevMembre) membreSel.value = prevMembre;
+
+  state.calcRecel.contact = contactSel.value;
+  state.calcRecel.fonds = document.getElementById("calc-recel-fonds").value;
+  var globalSale = (state.calcRecel.fonds === "Argent sale");
+  var isNemesisAchat = (state.calcRecel.contact === "NEMESIS");
+
+  var btnEnc = document.getElementById("btn-encaisser-recel");
+  if (btnEnc) {
+    btnEnc.textContent = isNemesisAchat ? "Débiter (NEMESIS)" : "Encaisser";
+    btnEnc.style.background = isNemesisAchat ? "#b91c1c" : "#1d4ed8";
+    btnEnc.style.borderColor = isNemesisAchat ? "#ef4444" : "#3b82f6";
+  }
+
+  var baseFIdx = FACTIONS_BDD.indexOf(state.calcRecel.contact) * 2;
+  globBody.innerHTML = "";
+  calcBody.innerHTML = "";
+  var calcPoids = 0, calcPrixPropre = 0, calcPrixSale = 0, grandTotalPoidsGlobal = 0;
 
   state.bdd.forEach(function(b, bi) {
-    var tr = document.createElement("tr");
-    if (b.color) tr.style.color = b.color;
+    if (b.nom.toLowerCase() === "argent sale") return;
 
-    var tdNom = document.createElement("td");
-    tdNom.contentEditable = "true";
-    tdNom.textContent = b.nom;
-    tdNom.onblur = function() { renameBddItem(bi, this.innerText); };
+    var totQ = 0;
+    state.coffres.forEach(function(c) { totQ += (c.items[b.nom] || 0); });
+    var totP = +(totQ * b.poids).toFixed(2);
+    grandTotalPoidsGlobal += totP;
 
-    var tdCol = document.createElement("td");
-    tdCol.className = "center";
-    var inpCol = document.createElement("input");
-    inpCol.type = "color";
-    inpCol.value = b.color || "#e4e7ec";
-    inpCol.style.width = "28px";
-    inpCol.style.height = "22px";
-    inpCol.style.padding = "0";
-    inpCol.style.border = "none";
-    inpCol.style.background = "transparent";
-    inpCol.style.cursor = "pointer";
-    inpCol.onchange = function() {
-      state.bdd[bi].color = this.value;
-      recalcAll();
-    };
-    tdCol.appendChild(inpCol);
+    var trG = document.createElement("tr");
+    trG.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(234,88,12,0.08)";
+    if (b.color) trG.style.color = b.color;
+    var displayPoids = showPoidsGlobal ? "table-cell" : "none";
+    var qColorG = b.color ? b.color : (totQ > 0 ? "#fff" : "rgba(255,255,255,0.45)");
+    trG.innerHTML =
+      "<td style='border-color:#9a3412;padding:4px 6px;'>" + b.nom + "</td>" +
+      "<td class='center' style='border-color:#9a3412;padding:4px 6px;font-weight:" + (totQ > 0 ? "bold" : "normal") + ";color:" + qColorG + ";'>" + totQ + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;'>" + b.poids + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;'>" + totP + "</td>";
+    globBody.appendChild(trG);
 
-    var tdPoids = document.createElement("td");
-    tdPoids.className = "num";
-    tdPoids.contentEditable = "true";
-    tdPoids.textContent = b.poids;
-    tdPoids.onblur = function() {
-      state.bdd[bi].poids = parseNum(this.innerText);
-      recalcAll();
-    };
+    var overridden = !!state.calcRecel.overrides[b.nom];
+    var ligneIsSale = globalSale ? !overridden : overridden;
+    var qVente = state.calcRecel.qtes[b.nom] || 0;
+    var prixU = b.prix[baseFIdx + (ligneIsSale ? 1 : 0)] || 0;
+    var sub = qVente * prixU;
+    calcPoids += qVente * b.poids;
+    if (ligneIsSale) calcPrixSale += sub;
+    else calcPrixPropre += sub;
 
-    tr.append(tdNom, tdCol, tdPoids);
+    var trC = document.createElement("tr");
+    trC.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(37,99,235,0.12)";
+    if (b.color) trC.style.color = b.color;
+    var displayDetails = showDetailsCalc ? "table-cell" : "none";
 
-    for (var p = 0; p < 16; p++) {
-      var tdP = document.createElement("td");
-      tdP.className = "num";
-      tdP.contentEditable = "true";
-      tdP.textContent = b.prix[p] || 0;
-      tdP.onblur = (function(pIdx) {
-        return function() {
-          state.bdd[bi].prix[pIdx] = parseNum(this.innerText);
-          recalcAll();
-        };
-      })(p);
-      tr.appendChild(tdP);
-    }
+    var tdCNom = document.createElement("td");
+    tdCNom.style.borderColor = "#1e40af";
+    tdCNom.style.padding = "4px 6px";
+    tdCNom.textContent = b.nom;
 
-    var tdDel = document.createElement("td");
-    tdDel.className = "center";
-    var btn = document.createElement("button");
-    btn.className = "btn-del";
-    btn.textContent = "✕";
-    btn.onclick = function() { deleteBddItem(bi); };
-    tdDel.appendChild(btn);
-    tr.appendChild(tdDel);
+    var tdDot = document.createElement("td");
+    tdDot.className = "center";
+    tdDot.style.borderColor = "#1e40af";
+    tdDot.style.padding = "4px";
+    var dot = document.createElement("span");
+    dot.style.display = "inline-block";
+    dot.style.width = "13px";
+    dot.style.height = "13px";
+    dot.style.borderRadius = "50%";
+    dot.style.cursor = "pointer";
+    dot.style.verticalAlign = "middle";
+    dot.style.border = overridden ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.35)";
+    dot.style.backgroundColor = ligneIsSale ? "#ef4444" : "#10b981";
+    dot.title = ligneIsSale ? "Argent sale (cliquer pour basculer en propre)" : "Argent propre (cliquer pour basculer en sale)";
+    dot.onclick = function() { toggleCalcOverride(b.nom); };
+    tdDot.appendChild(dot);
 
-    tbody.appendChild(tr);
+    var tdCQ = document.createElement("td");
+    tdCQ.className = "center";
+    tdCQ.contentEditable = "true";
+    tdCQ.style.borderColor = "#1e40af";
+    tdCQ.style.padding = "4px 6px";
+    tdCQ.style.fontWeight = qVente > 0 ? "bold" : "normal";
+    tdCQ.style.color = b.color ? b.color : (qVente > 0 ? "#fff" : "rgba(255,255,255,0.45)");
+    tdCQ.textContent = qVente;
+    tdCQ.onblur = function() { state.calcRecel.qtes[b.nom] = parseNum(this.innerText); recalcAll(); };
+
+    var tdCP = document.createElement("td");
+    tdCP.className = "num col-details-calc";
+    tdCP.style.display = displayDetails;
+    tdCP.style.borderColor = "#1e40af";
+    tdCP.style.padding = "4px 6px";
+    tdCP.textContent = b.poids;
+
+    var tdCPU = document.createElement("td");
+    tdCPU.className = "num col-details-calc";
+    tdCPU.style.display = displayDetails;
+    tdCPU.style.borderColor = "#1e40af";
+    tdCPU.style.padding = "4px 6px";
+    tdCPU.textContent = fmt(prixU);
+
+    var tdCSub = document.createElement("td");
+    tdCSub.className = "num";
+    tdCSub.style.borderColor = "#1e40af";
+    tdCSub.style.padding = "4px 6px";
+    tdCSub.style.fontWeight = sub > 0 ? "bold" : "normal";
+    tdCSub.style.color = b.color ? b.color : (isNemesisAchat ? "#f87171" : (ligneIsSale ? "#facc15" : "#4ade80"));
+    tdCSub.textContent = (isNemesisAchat && sub > 0 ? "-" : "") + fmt(sub) + " $";
+
+    trC.append(tdCNom, tdDot, tdCQ, tdCP, tdCPU, tdCSub);
+    calcBody.appendChild(trC);
   });
+
+  var spanTotGlob = document.getElementById("recel-global-poids-tot");
+  if (spanTotGlob) spanTotGlob.textContent = "(" + grandTotalPoidsGlobal.toFixed(2) + " kg)";
+
+  var totArgentSale = 0;
+  state.coffres.forEach(function(c) { totArgentSale += (c.items["Argent sale"] || 0); });
+  var spanSaleGlob = document.getElementById("recel-global-argent-sale");
+  if (spanSaleGlob) spanSaleGlob.textContent = fmt(totArgentSale) + " $";
+
+  var prixPropreEl = document.getElementById("calc-recel-prix-propre");
+  var prixSaleEl = document.getElementById("calc-recel-prix-sale");
+  document.getElementById("calc-recel-poids").value = calcPoids.toFixed(2) + " kg";
+  if (prixPropreEl) {
+    prixPropreEl.value = (isNemesisAchat && calcPrixPropre > 0 ? "-" : "") + fmt(calcPrixPropre) + " $";
+    prixPropreEl.style.color = isNemesisAchat ? "#f87171" : "#4ade80";
+  }
+  if (prixSaleEl) {
+    prixSaleEl.value = (isNemesisAchat && calcPrixSale > 0 ? "-" : "") + fmt(calcPrixSale) + " $";
+    prixSaleEl.style.color = isNemesisAchat ? "#f87171" : "#facc15";
+  }
 }
+  
 function addBddItem() {
   state.bdd.push({ nom: "Nouvel Item", poids: 0.1, prix: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] });
   recalcAll();
 }
 
-function renderBdd() {
-  var tbody = document.querySelector("#tbl-bdd tbody");
-  tbody.innerHTML = "";
-  state.bdd.forEach(function(b, i) {
-    var tr = document.createElement("tr");
-
-    var tdNom = document.createElement("td");
-    tdNom.contentEditable = "true";
-    tdNom.textContent = b.nom;
-    tdNom.onblur = function() { state.bdd[i].nom = this.innerText; recalcAll(); };
-
-    var tdPoids = document.createElement("td");
-    tdPoids.className = "num";
-    tdPoids.contentEditable = "true";
-    tdPoids.textContent = b.poids;
-    tdPoids.onblur = function() { state.bdd[i].poids = parseNum(this.innerText); recalcAll(); };
-
-    tr.append(tdNom, tdPoids);
-    b.prix.forEach(function(p, pi) {
-      var td = document.createElement("td");
-      td.className = "num";
-      td.contentEditable = "true";
-      td.textContent = p;
-      td.onblur = function() { state.bdd[i].prix[pi] = parseNum(this.innerText); recalcAll(); };
-      tr.appendChild(td);
-    });
-
-    var tdDel = document.createElement("td");
-    tdDel.className = "center";
-    var btn = document.createElement("button");
-    btn.className = "btn-del";
-    btn.textContent = "✕";
-    btn.onclick = function() { state.bdd.splice(i, 1); recalcAll(); };
-    tdDel.appendChild(btn);
-    tr.appendChild(tdDel);
-
-    tbody.appendChild(tr);
-  });
-}
 
 function recalcAll() {
   renderMembres();
