@@ -1,0 +1,2577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEMESIS 2.0 — Gestionnaire Complet</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-alt: #1e222b;
+    --border: #2c3240;
+    --text: #e4e7ec;
+    --muted: #8b94a5;
+    --accent: #e11d48;
+    --accent-hover: #be123c;
+    --green: #10b981;
+    --yellow: #f59e0b;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 13px; }
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: 1px; color: #fff; }
+  header h1 span { color: var(--accent); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    background: var(--panel-alt); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); }
+  .btn-del { padding: 2px 7px; color: var(--muted); }
+  .btn-del:hover { color: #fff; background: var(--accent); }
+  nav.main-nav {
+    display: flex; background: var(--panel); border-bottom: 1px solid var(--border);
+    overflow-x: auto; padding: 0 15px;
+  }
+  nav.main-nav button {
+    border: none; border-bottom: 3px solid transparent; border-radius: 0;
+    background: transparent; padding: 12px 16px; color: var(--muted); white-space: nowrap; font-size: 13px;
+  }
+  nav.main-nav button.active { color: #fff; border-bottom-color: var(--accent); }
+  .sub-nav {
+    display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap;
+  }
+  .sub-nav button { background: var(--panel); color: var(--muted); }
+  .sub-nav button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { padding: 20px; max-width: 1650px; margin: auto; }
+  .tab, .subtab { display: none; }
+  .tab.active, .subtab.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 15px; margin-bottom: 20px; overflow-x: auto;
+  }
+  .card h2 {
+    margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
+  th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+  th { background: var(--panel-alt); color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  td[contenteditable="true"] { background: rgba(255,255,255,0.03); cursor: text; }
+  td[contenteditable="true"]:focus { outline: 1px solid var(--accent); background: rgba(225,29,72,0.12); }
+  input, select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 8px; border-radius: 4px; width: 100%; font-size: 12px;
+  }
+  input[type="checkbox"] { width: auto; accent-color: var(--accent); cursor: pointer; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+  .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; text-align: center; }
+  .kpi .label { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi .val { font-size: 16px; font-weight: bold; margin-top: 1px; color: #fff; }
+   .green { color: var(--green) !important; }
+  .red { color: var(--accent) !important; }
+  .yellow { color: var(--yellow) !important; }
+  .progress-bar { background: var(--bg); height: 10px; border-radius: 5px; overflow: hidden; border: 1px solid var(--border); min-width: 90px; }
+  .progress-fill { background: var(--accent); height: 100%; transition: width 0.3s; }
+  .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  #toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--panel-alt); border: 1px solid var(--accent);
+    color: #fff; padding: 10px 16px; border-radius: 6px; font-weight: 600; display: none; z-index: 9999;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+  }
+  #tbl-membres th, #tbl-membres td { padding: 6px 8px; border: none; border-bottom: 1px solid rgba(255,255,255,0.03); }
+  #tbl-membres select { padding: 4px 8px; font-size: 12px; }
+  #tbl-membres .btn-del { padding: 3px 8px; }
+  #tbl-membres tbody tr:nth-child(odd) { background-color: #171a21; }
+  #tbl-membres tbody tr:nth-child(even) { background-color: #1e222b; }
+  #tbl-membres tbody tr:hover { background-color: #252a36; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 14px 12px 14px; margin-bottom: 12px; overflow-x: auto;
+  }
+  .card h2 {
+    margin: 0 0 6px 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+    color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .card h2 button { padding: 2px 8px; font-size: 11px; }
+   #tbl-membres { table-layout: fixed; }
+   #tbl-membres th:nth-child(1), #tbl-membres td:nth-child(1) { width: 200px; text-align: center; padding: 6px 2.5px; }
+  #tbl-membres th:nth-child(2), #tbl-membres td:nth-child(2) { width: 200px; text-align: center; padding: 6px 2.5px; }
+  #tbl-membres th:nth-child(3), #tbl-membres td:nth-child(3) { text-align: center; padding: 9px 4px; }
+  #tbl-membres th:nth-child(4), #tbl-membres td:nth-child(4) { display: none; width: 38px; text-align: center; }
+  #tbl-membres.show-del th:nth-child(4), #tbl-membres.show-del td:nth-child(4) { display: table-cell; }
+
+
+
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<header>
+  <h1><span>NEMESIS</span> 2.0 — </h1>
+  <div class="toolbar">
+    <button onclick="exportJSON()">Exporter JSON</button>
+    <button onclick="document.getElementById('importFile').click()">Importer JSON</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+    <button onclick="resetData()">Réinitialiser</button>
+  </div>
+</header>
+
+<nav class="main-nav">
+  <button class="active" onclick="openTab('tab-nemesis', this)">NEMESIS</button>
+  <button onclick="openTab('tab-coffres', this)">Coffres & Recel</button>
+  <button onclick="openTab('tab-armes', this)">Armes & Budget</button>
+  <button onclick="openTab('tab-vehicules', this)">Véhicules & OP</button>
+  <button onclick="openTab('tab-annuaire', this)">Annuaire</button>
+  <button onclick="openTab('tab-treso', this)">Trésorerie & Objectifs</button>
+  <button onclick="openTab('tab-bdd', this)">Base de Données Recel</button>
+</nav>
+
+<main>
+<!-- ONGLET 1 : NEMESIS -->
+ <!-- ONGLET 1 : NEMESIS (AVEC SOUS-ONGLETS) -->
+  <div id="tab-nemesis" class="tab active">
+    <div class="sub-nav">
+      <button class="active" onclick="openSubTab('tab-nemesis', 'sub-nemesis-main', this)">Effectifs & Opérations</button>
+      <button onclick="openSubTab('tab-nemesis', 'sub-nemesis-plan', this)">Planning Semaine</button>
+    </div>
+
+    <div id="sub-nemesis-main" class="subtab active">
+           <div class="kpi-row">
+        <div class="kpi"><div class="label">NEMESIS</div><div class="val red" id="kpi-phase">Phase 0 / 10</div></div>
+        <div class="kpi"><div class="label">Total Banque ($)</div><div class="val green" id="kpi-banque">0 $</div></div>
+        <div class="kpi"><div class="label">Argent Sale ($)</div><div class="val yellow" id="kpi-sale">0 $</div></div>
+        <div class="kpi"><div class="label">Poids Total (kg)</div><div class="val" id="kpi-poids">0 kg</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Effectifs & Comptes Membres <span style="display:flex;gap:6px;"><button onclick="toggleDelMembres(this)">Supprimer</button><button onclick="addMembre()">+ Membre</button></span></h2>
+          <table id="tbl-membres">
+            <thead><tr><th>Statut</th><th>Membre</th><th class="num">Banque ($)</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+           <div class="card" style="display: flex; flex-direction: column; background: #1c2029;">
+          <h2>Type d'opération</h2>
+          <div class="form-row" style="grid-template-columns: 1fr;">
+            <div class="form-group">
+              <label>Type d'opération</label>
+              <select id="tx-type" onchange="onTypeOpChange()" style="padding: 9px 12px; font-size: 13px;">
+                <option value="TRANSACTION">TRANSACTION</option>
+                <option value="VIREMENT">VIREMENT</option>
+                <option value="AMENDE">AMENDE</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Membre</label>
+              <select id="tx-membre"></select>
+            </div>
+            <div class="form-group">
+              <label id="lbl-r15">Fonds</label>
+              <select id="tx-r15" onchange="styleFondsSelect()"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>Raison / Motif</label>
+              <input type="text" id="tx-raison" placeholder="Ex: Achat matériel...">
+            </div>
+            <div class="form-group">
+              <label>Montant</label>
+              <input type="number" id="tx-montant" value="0">
+            </div>
+            <div class="form-group">
+              <button class="primary" style="width:100%" onclick="validerOperation()">Valider</button>
+            </div>
+          </div>
+          <p style="color:var(--muted);font-size:11px;margin:4px 0 0 0;">* Transaction : « - » si dépense </p>
+          <div style="flex: 1; background: var(--bg); margin: 12px -15px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);"></div>
+                      <div style="height: 14px; background: var(--bg); margin: 10px -15px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);"></div>
+          <div style="padding: 2px 0; text-align: center;">
+            <div style="font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 600; margin-bottom: 8px;">Arsenal NEMESIS</div>
+            <div id="nemesis-armes-visuel" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+                <div id="nemesis-jauges" class="grid-2" style="gap:14px;"></div>
+      </div>
+    </div>
+
+    <div id="sub-nemesis-plan" class="subtab">
+      <div class="card">
+        <h2>Planning Semaine & Opération en cours</h2>
+        <div class="form-row" style="max-width:420px;">
+          <div class="form-group"><label>Opération active</label><input type="text" id="op-titre" oninput="saveAll()"></div>
+        </div>
+        <table id="tbl-planning">
+          <thead><tr><th>Membre</th><th class="center">Lun</th><th class="center">Mar</th><th class="center">Mer</th><th class="center">Jeu</th><th class="center">Ven</th><th class="center">Sam</th><th class="center">Dim</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  
+   <!-- ONGLET 2 : COFFRES & RECEL (AVEC SOUS-ONGLETS) -->
+  <div id="tab-coffres" class="tab">
+    <div class="sub-nav" style="justify-content: space-between; align-items: center;">
+      <div style="display: flex; gap: 8px;">
+        <button class="active" onclick="openSubTab('tab-coffres', 'sub-coffres-stocks', this)">Stocks Appartements & QG</button>
+        <button onclick="openSubTab('tab-coffres', 'sub-coffres-calc', this)">Calculateur Recel & Total Global</button>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button id="btn-toggle-poids-coffres" onclick="togglePoidsCoffres(this)">Afficher Poids</button>
+        <button id="btn-toggle-del-coffres" onclick="toggleDelCoffres(this)">Supprimer Lignes</button>
+      </div>
+    </div>
+
+    <div id="sub-coffres-stocks" class="subtab active">
+      <div id="coffres-container" style="display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 10px; overflow-x: auto; align-items: start;"></div>
+    </div>
+ <div id="sub-coffres-calc" class="subtab">
+      <div style="display: grid; grid-template-columns: minmax(250px, 310px) minmax(480px, 680px); gap: 16px; align-items: stretch; margin-bottom: 12px;">
+        <div class="card" style="background-color: #2b180a; border: 2px solid #ea580c; padding: 8px 14px; margin-bottom: 0; display: flex; flex-direction: column; justify-content: center; text-align: center;">
+          <span style="font-size: 10px; text-transform: uppercase; color: #fdba74; font-weight: bold;">Argent Sale ($)</span>
+          <span id="recel-global-argent-sale" contenteditable="true" onblur="majArgentSaleManuel(this.innerText)" style="font-size: 18px; font-weight: bold; color: #facc15; margin-top: 2px; cursor: text;">0 $</span>
+        </div>
+
+        <div class="card" style="background-color: #0f1f38; border: 2px solid #2563eb; padding: 8px 12px; margin-bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1fr 0.75fr 0.9fr 0.9fr auto; gap: 6px; align-items: end;">
+          <div class="form-group"><label style="color:#93c5fd;">Membre</label><select id="calc-recel-membre" style="border-color:#1e40af; padding: 5px 4px;"></select></div>
+          <div class="form-group"><label style="color:#93c5fd;">Contact</label><select id="calc-recel-contact" onchange="recalcAll()" style="border-color:#1e40af; padding: 5px 4px;"></select></div>
+          <div class="form-group"><label style="color:#93c5fd;">Fonds Global</label><select id="calc-recel-fonds" onchange="recalcAll()" style="border-color:#1e40af; padding: 5px 4px;"><option value="Argent sale">Argent sale</option><option value="Argent propre">Argent propre</option></select></div>
+          <div class="form-group"><label style="color:#93c5fd;">Poids</label><input type="text" id="calc-recel-poids" readonly style="border-color:#1e40af; padding: 5px 4px; text-align: center;"></div>
+          <div class="form-group"><label style="color:#4ade80;">Total Propre</label><input type="text" id="calc-recel-prix-propre" readonly style="border-color:#1e40af; color:#4ade80; font-weight:bold; padding: 5px 4px; text-align: right;"></div>
+          <div class="form-group"><label style="color:#facc15;">Total Sale</label><input type="text" id="calc-recel-prix-sale" readonly style="border-color:#1e40af; color:#facc15; font-weight:bold; padding: 5px 4px; text-align: right;"></div>
+          <button id="btn-encaisser-recel" onclick="encaisserRecel()" style="background: #1d4ed8; border-color: #3b82f6; color: #fff; padding: 6px 10px; height: 29px; white-space: nowrap;">Encaisser</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: minmax(250px, 310px) minmax(480px, 680px); gap: 16px; align-items: start; overflow-x: auto;">
+        <div class="card" style="background-color: #2b180a; border: 2px solid #ea580c; padding: 8px 10px; margin-bottom: 0;">
+          <h2 style="color: #fb923c; border-bottom-color: #ea580c; font-size: 11px;">
+            <span>Recel Global <small id="recel-global-poids-tot" style="color: #fdba74; margin-left: 4px; font-weight: bold;">(0.00 kg)</small></span>
+            <button id="btn-toggle-poids-global" onclick="togglePoidsGlobal(this)" style="background: rgba(0,0,0,0.4); border-color: #ea580c; color: #fdba74; padding: 2px 6px; font-size: 10px;">Afficher Poids</button>
+          </h2>
+          <table id="tbl-recel-global" style="font-size: 12px; margin-bottom: 0;">
+            <thead>
+              <tr>
+                <th style="background: #1f1107; color: #fdba74; border-color: #9a3412; padding: 4px 6px;">Objet</th>
+                <th class="center" style="background: #1f1107; color: #fdba74; border-color: #9a3412; padding: 4px 6px;">Qté Totale</th>
+                <th class="num col-poids-global" style="display: none; background: #1f1107; color: #fdba74; border-color: #9a3412; padding: 4px 6px;">Poids/u</th>
+                <th class="num col-poids-global" style="display: none; background: #1f1107; color: #fdba74; border-color: #9a3412; padding: 4px 6px;">Poids Tot.</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card" style="background-color: #0f1f38; border: 2px solid #2563eb; padding: 8px 10px; margin-bottom: 0;">
+          <h2 style="color: #60a5fa; border-bottom-color: #2563eb; font-size: 11px;">
+            <span>Calculateur Recel <small style="color:#93c5fd;font-weight:normal;margin-left:6px;">(Pastille = Propre/Sale)</small></span>
+            <button id="btn-toggle-details-calc" onclick="toggleDetailsCalc(this)" style="background: rgba(0,0,0,0.4); border-color: #2563eb; color: #93c5fd; padding: 2px 6px; font-size: 10px;">Détails (Poids/Prix)</button>
+          </h2>
+          <table id="tbl-calc-recel" style="font-size: 12px; margin-bottom: 0;">
+            <thead>
+              <tr>
+                <th style="background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 6px;">Objet</th>
+                <th class="center" style="background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 4px; width: 34px;" title="Basculer Argent Propre (Vert) / Argent Sale (Rouge)">Fonds</th>
+                <th class="center" style="background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 6px;">Qté</th>
+                <th class="num col-details-calc" style="display: none; background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 6px;">Poids/u</th>
+                <th class="num col-details-calc" style="display: none; background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 6px;">Prix/u ($)</th>
+                <th class="num" style="background: #0a1426; color: #93c5fd; border-color: #1e40af; padding: 4px 6px;">Sous-Total ($)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+</div>
+     <!-- ONGLET 3 : ARMES & BUDGET (AVEC SOUS-ONGLETS) -->
+  <div id="tab-armes" class="tab">
+    <div class="sub-nav">
+      <button class="active" onclick="openSubTab('tab-armes', 'sub-armes-stock', this)">Stock Armes & Munitions</button>
+      <button onclick="openSubTab('tab-armes', 'sub-armes-calc', this)">Calculateur Achats</button>
+      <button onclick="openSubTab('tab-armes', 'sub-armes-prev', this)">Prévisions Budget</button>
+    </div>
+
+    <div id="sub-armes-stock" class="subtab active">
+      <div class="card">
+        <h2>Inventaires Armement & Munitions <button onclick="addArmeRow()">+ Ligne</button></h2>
+        <table id="tbl-armes-inv">
+          <thead><tr><th>Catégorie</th><th>Équipement</th><th class="num">Total</th><th class="num">QG</th><th class="num">A1</th><th class="num">A2</th><th class="num">A3</th><th class="num">A4</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-armes-calc" class="subtab">
+      <div class="card">
+        <h2>Calculateur — Achats Armement <button onclick="addCalcArmeRow()">+ Ligne</button></h2>
+        <div class="form-row">
+          <div class="form-group"><label>Vendeur</label><select id="calc-arme-vendeur" onchange="recalcAll()"><option>Vagos</option><option>Aztecas</option><option>White Tie (test)</option></select></div>
+          <div class="form-group"><label>Fonds</label><select id="calc-arme-fonds" onchange="recalcAll()"><option>Argent sale</option><option>Argent propre</option></select></div>
+          <div class="form-group"><label>Prix Total ($)</label><input type="text" id="calc-arme-total" readonly style="color:var(--green);font-weight:bold;"></div>
+        </div>
+        <table id="tbl-calc-armes">
+          <thead><tr><th>Arme / Item</th><th class="num">Qté</th><th class="num">Prix/u ($)</th><th class="num">Sous-Total ($)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-armes-prev" class="subtab">
+      <div class="card">
+        <h2>Prévision Budget Armement (Objectif Cible) <button onclick="addArmeRow()">+ Ligne</button></h2>
+        <table id="tbl-prev-armes">
+          <thead><tr><th>Arme</th><th class="num">Stock Actuel</th><th class="num">Stock Focus</th><th class="num">Manquant</th><th>Fournisseur</th><th class="num">Prix Unit. ($)</th><th class="num">Besoin ($)</th><th class="num">Budget Cible ($)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 4 : VEHICULES & OP (AVEC SOUS-ONGLETS) -->
+  <div id="tab-vehicules" class="tab">
+    <div class="sub-nav">
+      <button class="active" onclick="openSubTab('tab-vehicules', 'sub-veh-flotte', this)">Flotte Actuelle</button>
+      <button onclick="openSubTab('tab-vehicules', 'sub-veh-op', this)">Organisation Opération</button>
+      <button onclick="openSubTab('tab-vehicules', 'sub-veh-budget', this)">Budget Flotte</button>
+    </div>
+
+    <div id="sub-veh-flotte" class="subtab active">
+      <div class="card">
+        <h2>Flotte Véhicules Actuelle <button onclick="addVehicule()">+ Véhicule</button></h2>
+        <table id="tbl-vehicules">
+          <thead><tr><th>Véhicule</th><th>Propriétaire</th><th>État</th><th>Plaques</th><th>Lieu</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-veh-op" class="subtab">
+      <div class="card">
+        <h2>Organisation Opération (Braquage / Convoi) <button onclick="addOpRow()">+ Véhicule OP</button></h2>
+        <div class="form-row">
+          <div class="form-group"><label>Nom OP</label><input type="text" id="op-nom" oninput="saveAll()"></div>
+          <div class="form-group"><label>Radio</label><input type="text" id="op-radio" oninput="saveAll()"></div>
+          <div class="form-group"><label>Radio Secours</label><input type="text" id="op-radio2" oninput="saveAll()"></div>
+          <div class="form-group"><label>Heure Départ</label><input type="text" id="op-heure" oninput="saveAll()"></div>
+        </div>
+        <table id="tbl-op">
+          <thead><tr><th>Véhicule</th><th>État</th><th>Conducteur</th><th>Arme</th><th>Passager 1</th><th>Arme</th><th>Passager 2</th><th>Arme</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-veh-budget" class="subtab">
+      <div class="card">
+        <h2>Budget Véhicules — Objectif Flotte <button onclick="addBudgetVehRow()">+ Emplacement</button></h2>
+        <div class="kpi-row">
+          <div class="kpi"><div class="label">Acquis</div><div class="val" id="kpi-veh-acquis">0 / 0</div></div>
+          <div class="kpi"><div class="label">Budget Total ($)</div><div class="val" id="kpi-veh-total">0 $</div></div>
+ <div class="kpi"><div class="label">Budget Acquis ($)</div><div class="val green" id="kpi-veh-budget-acquis">0 $</div></div>
+          <div class="kpi"><div class="label">Budget Manquant ($)</div><div class="val red" id="kpi-veh-manquant">0 $</div></div>
+        </div>
+        <table id="tbl-budget-veh">
+          <thead><tr><th>Véhicule</th><th class="center">Acquis ?</th><th class="num">Prix Unit. ($)</th><th class="center">x2</th><th class="num">Total Ligne ($)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 5 : ANNUAIRE -->
+  <div id="tab-annuaire" class="tab">
+    <div class="card">
+      <h2>Répertoire Complet des Contacts <button onclick="addContact()">+ Contact</button></h2>
+      <div class="form-row" style="max-width:600px;">
+        <div class="form-group">
+          <label>Filtrer par Faction / Groupe</label>
+          <select id="filter-faction" onchange="renderAnnuaire()"><option value="ALL">Toutes les factions</option></select>
+        </div>
+        <div class="form-group">
+          <label>Recherche rapide (Nom / Numéro / Note)</label>
+          <input type="text" id="search-contact" placeholder="Tapez pour filtrer..." oninput="renderAnnuaire()">
+        </div>
+      </div>
+      <table id="tbl-annuaire">
+        <thead><tr><th>Groupe / Faction</th><th>Nom</th><th>Numéro</th><th>Note</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ONGLET 6 : TRÉSORERIE & OBJECTIFS -->
+  <div id="tab-treso" class="tab">
+    <div class="card">
+      <h2>Objectifs & Suivi d'Avancement (10 Phases)</h2>
+      <table id="tbl-objectifs">
+        <thead><tr><th>Objectif</th><th class="num">Montant Cible ($)</th><th class="num">Fonds Acquis ($)</th><th class="num">Reste à Financer ($)</th><th class="num">Avancement</th><th>Phase Actuelle</th><th>Jauge</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Trésorerie — Dernières Opérations <button onclick="addTresoRow()">+ Ligne Manuelle</button></h2>
+      <table id="tbl-treso">
+        <thead><tr><th>Date</th><th>Membre</th><th>Information / Motif</th><th class="num">Argent Propre ($)</th><th class="num">Argent Sale ($)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ONGLET 7 : BASE DE DONNÉES RECEL -->
+  <div id="tab-bdd" class="tab">
+    <div class="card">
+      <h2>Base de Données Tarifs Recel & Armes par Faction <button onclick="addBddItem()">+ Item</button></h2>
+      <table id="tbl-bdd">
+        <thead>
+          <tr>
+            <th>Objet</th><th class="num">Poids (kg)</th>
+            <th class="num">Ballas (Propre)</th><th class="num">Ballas (Sale)</th>
+            <th class="num">Zion Lion (Propre)</th><th class="num">Zion Lion (Sale)</th>
+            <th class="num">Vagos (Propre)</th><th class="num">Vagos (Sale)</th>
+            <th class="num">Forsaken (Propre)</th><th class="num">Forsaken (Sale)</th>
+            <th class="num">MADZ (Propre)</th><th class="num">MADZ (Sale)</th>
+            <th class="num">Aztecas (Propre)</th><th class="num">Aztecas (Sale)</th>
+            <th class="num">NEMESIS (Propre)</th><th class="num">NEMESIS (Sale)</th>
+            <th class="num">White Tie (Propre)</th><th class="num">White Tie (Sale)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+  <!-- ONGLET 3 : ARMES & BUDGET -->
+  <div id="tab-armes" class="tab">
+    <div class="sub-nav">
+      <button class="active" onclick="openSubTab('tab-armes', 'sub-armes-stock', this)">Stock Armes & Munitions</button>
+      <button onclick="openSubTab('tab-armes', 'sub-armes-calc', this)">Calculateur Achats</button>
+      <button onclick="openSubTab('tab-armes', 'sub-armes-prev', this)">Prévisions Budget</button>
+    </div>
+
+    <div id="sub-armes-stock" class="subtab active">
+      <div class="card">
+        <h2>Inventaires Armement & Munitions <button onclick="addArmeRow()">+ Ligne</button></h2>
+        <table id="tbl-armes-inv">
+          <thead><tr><th>Catégorie</th><th>Équipement</th><th class="center">Total</th><th class="center">QG</th><th class="center">A1</th><th class="center">A2</th><th class="center">A3</th><th class="center">A4</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-armes-calc" class="subtab">
+      <div class="card">
+        <h2>Calculateur — Achats Armement <button onclick="addCalcArmeRow()">+ Ligne</button></h2>
+        <div class="form-row">
+          <div class="form-group"><label>Vendeur</label><select id="calc-arme-vendeur" onchange="recalcAll()"><option>Vagos</option><option>Aztecas</option><option>White Tie (test)</option></select></div>
+          <div class="form-group"><label>Fonds</label><select id="calc-arme-fonds" onchange="recalcAll()"><option>Argent sale</option><option>Argent propre</option></select></div>
+          <div class="form-group"><label>Prix Total ($)</label><input type="text" id="calc-arme-total" readonly style="color:var(--green);font-weight:bold;"></div>
+        </div>
+        <table id="tbl-calc-armes">
+          <thead><tr><th>Arme / Item</th><th class="center">Qté</th><th class="num">Prix/u ($)</th><th class="num">Sous-Total ($)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-armes-prev" class="subtab">
+      <div class="card">
+        <h2>Prévision Budget Armement (Objectif Cible) <button onclick="addArmeRow()">+ Ligne</button></h2>
+        <table id="tbl-prev-armes">
+          <thead><tr><th>Arme</th><th class="center">Stock Actuel</th><th class="center">Stock Focus</th><th class="center">Manquant</th><th>Fournisseur</th><th class="num">Prix Unit. ($)</th><th class="num">Besoin ($)</th><th class="num">Budget Cible ($)</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 4 : VEHICULES & OP -->
+  <div id="tab-vehicules" class="tab">
+    <div class="sub-nav">
+      <button class="active" onclick="openSubTab('tab-vehicules', 'sub-veh-flotte', this)">Flotte Actuelle</button>
+      <button onclick="openSubTab('tab-vehicules', 'sub-veh-op', this)">Organisation Opération</button>
+      <button onclick="openSubTab('tab-vehicules', 'sub-veh-budget', this)">Budget Flotte</button>
+    </div>
+
+    <div id="sub-veh-flotte" class="subtab active">
+      <div class="card">
+        <h2>Flotte Véhicules Actuelle <button onclick="addVehicule()">+ Véhicule</button></h2>
+        <table id="tbl-vehicules">
+          <thead><tr><th>Véhicule</th><th>Propriétaire</th><th>État</th><th>Plaques</th><th>Lieu</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-veh-op" class="subtab">
+      <div class="card">
+        <h2>Organisation Opération (Braquage / Convoi) <button onclick="addOpRow()">+ Véhicule OP</button></h2>
+        <div class="form-row">
+          <div class="form-group"><label>Nom OP</label><input type="text" id="op-nom" oninput="saveAll()"></div>
+          <div class="form-group"><label>Radio</label><input type="text" id="op-radio" oninput="saveAll()"></div>
+          <div class="form-group"><label>Radio Secours</label><input type="text" id="op-radio2" oninput="saveAll()"></div>
+          <div class="form-group"><label>Heure Départ</label><input type="text" id="op-heure" oninput="saveAll()"></div>
+        </div>
+        <table id="tbl-op">
+          <thead><tr><th>Véhicule</th><th>État</th><th>Conducteur</th><th>Arme</th><th>Passager 1</th><th>Arme</th><th>Passager 2</th><th>Arme</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="sub-veh-budget" class="subtab">
+      <div class="card">
+        <h2>Budget Véhicules — Objectif Flotte <button onclick="addBudgetVehRow()">+ Emplacement</button></h2>
+        <div class="kpi-row">
+          <div class="kpi"><div class="label">Acquis</div><div class="val" id="kpi-veh-acquis">0 / 0</div></div>
+          <div class="kpi"><div class="label">Budget Total ($)</div><div class="val" id="kpi-veh-total">0 $</div></div>
+          <div class="kpi"><div class="label">Budget Acquis ($)</div><div class="val green" id="kpi-veh-budget-acquis">0 $</div></div>
+          <div class="kpi"><div class="label">Budget Manquant ($)</div><div class="val red" id="kpi-veh-manquant">0 $</div></div>
+        </div>
+        <table id="tbl-budget-veh">
+          <thead><tr><th>Véhicule</th><th class="center">Acquis ?</th><th class="num">Prix Unit. ($)</th><th class="center">x2</th><th class="num">Total Ligne ($)</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ONGLET 5 : ANNUAIRE -->
+  <div id="tab-annuaire" class="tab">
+    <div class="card">
+      <h2>Répertoire Complet des Contacts <button onclick="addContact()">+ Contact</button></h2>
+      <div class="form-row" style="max-width:600px;">
+        <div class="form-group">
+          <label>Filtrer par Faction / Groupe</label>
+          <select id="filter-faction" onchange="renderAnnuaire()"><option value="ALL">Toutes les factions</option></select>
+        </div>
+        <div class="form-group">
+          <label>Recherche rapide (Nom / Numéro / Note)</label>
+          <input type="text" id="search-contact" placeholder="Tapez pour filtrer..." oninput="renderAnnuaire()">
+        </div>
+      </div>
+      <table id="tbl-annuaire">
+        <thead><tr><th>Groupe / Faction</th><th>Nom</th><th>Numéro</th><th>Note</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ONGLET 6 : TRÉSORERIE & OBJECTIFS -->
+  <div id="tab-treso" class="tab">
+    <div class="card">
+      <h2>Objectifs & Suivi d'Avancement (10 Phases)</h2>
+      <table id="tbl-objectifs">
+        <thead><tr><th>Objectif</th><th class="num">Montant Cible ($)</th><th class="num">Fonds Acquis ($)</th><th class="num">Reste à Financer ($)</th><th class="num">Avancement</th><th class="center">Phase Actuelle</th><th>Jauge</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Trésorerie — Dernières Opérations <button onclick="addTresoRow()">+ Ligne Manuelle</button></h2>
+      <table id="tbl-treso">
+        <thead><tr><th>Date</th><th>Membre</th><th>Information / Motif</th><th class="num">Argent Propre ($)</th><th class="num">Argent Sale ($)</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ONGLET 7 : BASE DE DONNÉES RECEL -->
+  <div id="tab-bdd" class="tab">
+    <div class="card">
+      <h2>Base de Données Tarifs Recel & Armes par Faction <button onclick="addBddItem()">+ Item</button></h2>
+      <table id="tbl-bdd">
+        <thead>
+          <tr>
+            <th>Objet</th><th class="num">Poids (kg)</th>
+            <th class="num">Ballas (Propre)</th><th class="num">Ballas (Sale)</th>
+            <th class="num">Zion Lion (Propre)</th><th class="num">Zion Lion (Sale)</th>
+            <th class="num">Vagos (Propre)</th><th class="num">Vagos (Sale)</th>
+            <th class="num">Forsaken (Propre)</th><th class="num">Forsaken (Sale)</th>
+            <th class="num">MADZ (Propre)</th><th class="num">MADZ (Sale)</th>
+            <th class="num">Aztecas (Propre)</th><th class="num">Aztecas (Sale)</th>
+            <th class="num">NEMESIS (Propre)</th><th class="num">NEMESIS (Sale)</th>
+            <th class="num">White Tie (Propre)</th><th class="num">White Tie (Sale)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<script>
+var FACTIONS_BDD = ["Ballas", "Zion Lion", "Vagos", "Forsaken", "MADZ", "Aztecas", "NEMESIS", "White Tie (test)"];
+
+var DEFAULT_DATA = {
+  opTitre: "Phase 5 - OPERATION Villa",
+  membres: [
+    { statut: "Présent", nom: "Jago Thorne", banque: 149224, plan: ["?","?","?","✗","?","?","?"] },
+    { statut: "Présent", nom: "Hank Davis", banque: 20008, plan: ["","","","","","",""] },
+    { statut: "Absent", nom: "Garett Caldwell", banque: 20505, plan: ["","","","","","",""] },
+    { statut: "Pause", nom: "Kody Grayson", banque: 17289, plan: ["?","?","✗","✗","?","?","?"] },
+    { statut: "Absent", nom: "Tariq Mansour", banque: 25350, plan: ["","","","","","",""] },
+    { statut: "Continent", nom: "Test", banque: 0, plan: ["","","","","","",""] },
+    { statut: "Continent", nom: "Albert", banque: 0, plan: ["","","","","","",""] },
+    { statut: "Continent", nom: "?", banque: 0, plan: ["","","","","","",""] }
+  ],
+  coffres: [
+    { nom: "QUARTIER GÉNÉRAL", items: { "Argent sale": 0 } },
+    { nom: "APPARTEMENT B1 (Jago / Tariq)", items: { "Argent sale": 0, "Liasses": 328, "Marchandises": 39, "Sacs de sup": 461, "Graines": 73, "Paquet Pseudo H": 2, "Paquet Pseudo M": 2, "Pochon de Weed": 22, "Menottes": 5, "Charg. 9mm": 75, "GpB": 10 } },
+    { nom: "APPARTEMENT A1 (Hank / Garett)", items: { "Argent sale": 0, "Liasses": 50, "Sacs de sup": 150, "Graines": 103, "Pseudo": 1, "Menottes": 5, "Charg. 9mm": 43, "GpB": 9 } },
+    { nom: "APPARTEMENT 3", items: { "Argent sale": 0 } },
+    { nom: "APPARTEMENT 4", items: { "Argent sale": 0 } }
+  ],
+  calcRecel: { contact: "Zion Lion", fonds: "Argent sale", qtes: { "Liasses": 378, "Marchandises": 39, "Paquet Pseudo H": 8 } },
+  armesInv: [
+    { cat: "Armes", nom: "PL", qg: 0, a1: 16, a2: 17, a3: 0, a4: 0, focus: 50, fourn: "Vagos", prix: 8400 },
+    { cat: "Armes", nom: "AK47", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "White Tie (test)", prix: 840000 },
+    { cat: "Armes", nom: "AK-U", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "White Tie (test)", prix: 840000 },
+    { cat: "Armes", nom: "UZI", qg: 0, a1: 2, a2: 1, a3: 0, a4: 0, focus: 6, fourn: "Aztecas", prix: 120000 },
+    { cat: "Armes", nom: "FAP", qg: 0, a1: 1, a2: 0, a3: 0, a4: 0, focus: 4, fourn: "Vagos", prix: 100000 },
+    { cat: "Équipement", nom: "GpB", qg: 0, a1: 10, a2: 9, a3: 0, a4: 0, focus: 20, fourn: "Vagos", prix: 5000 },
+    { cat: "Équipement", nom: "Radio", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "Vagos", prix: 75000 },
+    { cat: "Équipement", nom: "PdC", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "Vagos", prix: 8400 },
+    { cat: "Équipement", nom: "Spéciales", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "Vagos", prix: 0 },
+    { cat: "Équipement", nom: "Armes B.", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "Aztecas", prix: 8400 },
+    { cat: "Munitions", nom: "Charg. 9mm", qg: 0, a1: 75, a2: 43, a3: 0, a4: 0, focus: 100, fourn: "Vagos", prix: 80 },
+    { cat: "Munitions", nom: "Charg. 7.62mm", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 100, fourn: "Vagos", prix: 80 },
+    { cat: "Munitions", nom: "Charg. 9mm C3", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 100, fourn: "Vagos", prix: 80 },
+    { cat: "Munitions", nom: "Calibre 12", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 20, fourn: "Vagos", prix: 80 }
+  ],
+  calcArmes: [
+    { nom: "PL", qte: 50, prix: 8400 },
+    { nom: "AK47", qte: 0, prix: 0 },
+    { nom: "AK-U", qte: 0, prix: 0 },
+    { nom: "UZI", qte: 5, prix: 140000 },
+    { nom: "FAP", qte: 0, prix: 100000 },
+    { nom: "GpB", qte: 1, prix: 5000 },
+    { nom: "Radio", qte: 0, prix: 75000 },
+    { nom: "PdC", qte: 0, prix: 8400 },
+    { nom: "Spéciales", qte: 0, prix: 0 },
+    { nom: "Armes B.", qte: 0, prix: 0 },
+    { nom: "Kit de Crochet.", qte: 0, prix: 200 },
+    { nom: "Munitions", qte: 100, prix: 80 }
+  ],
+  vehicules: [
+    { nom: "Chavos V6 T", proprio: "Tariq Mansour", etat: "Opérationnel", plaques: "", lieu: "Appartement 1" },
+    { nom: "Chavos V6 G", proprio: "Garett Caldwell", etat: "Opérationnel", plaques: "", lieu: "Appartement 2" },
+    { nom: "Burrito", proprio: "Hank Davis", etat: "Opérationnel", plaques: "", lieu: "Appartement 2" },
+    { nom: "Burrito", proprio: "Kody Grayson", etat: "Opérationnel", plaques: "05DCN853", lieu: "Appartement 1" },
+    { nom: "Draugur", proprio: "Jago Thorne", etat: "Opérationnel", plaques: "", lieu: "Appartement 1" },
+    { nom: "Bison HF", proprio: "Garett Caldwell", etat: "HS", plaques: "", lieu: "Benny's" }
+  ],
+  op: {
+    nom: "Braquage / Convoi NEMESIS", radio: "56.2", radio2: "78.3", heure: "21h30",
+    rows: [
+      { veh: "Chavos V6 T", etat: "Opérationnel", cond: "Jago Thorne", a0: "AK47", p1: "Hank Davis", a1: "FAP", p2: "", a2: "" },
+      { veh: "Chavos V6 G", etat: "Opérationnel", cond: "Tariq Mansour", a0: "AKU", p1: "Kody Grayson", a1: "Uzi", p2: "Garett Caldwell", a2: "PL" },
+      { veh: "Draugur", etat: "Opérationnel", cond: "", a0: "", p1: "", a1: "", p2: "", a2: "" }
+    ]
+  },
+  budgetVeh: [
+    { nom: "Kamacho", acquis: false, prix: 110000, x2: false },
+    { nom: "Terminus", acquis: false, prix: 210000, x2: false },
+    { nom: "Sultan C", acquis: false, prix: 80000, x2: false },
+    { nom: "Draugur", acquis: true, prix: 157000, x2: true },
+    { nom: "Terminus", acquis: false, prix: 210000, x2: false },
+    { nom: "Kamacho", acquis: false, prix: 110000, x2: false },
+    { nom: "Terminus", acquis: false, prix: 0, x2: false },
+    { nom: "Kamacho", acquis: false, prix: 0, x2: false },
+    { nom: "Chavos", acquis: true, prix: 40000, x2: true },
+    { nom: "Chavos", acquis: true, prix: 40000, x2: true },
+    { nom: "Kamacho", acquis: false, prix: 0, x2: false },
+    { nom: "Bison HF", acquis: true, prix: 200000, x2: true },
+    { nom: "Sultan C", acquis: false, prix: 0, x2: false },
+    { nom: "Draugur", acquis: false, prix: 0, x2: false },
+    { nom: "Terminus", acquis: false, prix: 0, x2: false },
+    { nom: "Kamacho", acquis: false, prix: 0, x2: false },
+    { nom: "Terminus", acquis: false, prix: 0, x2: false },
+    { nom: "Kamacho", acquis: false, prix: 0, x2: false },
+    { nom: "Chavos", acquis: false, prix: 0, x2: false },
+    { nom: "Chavos", acquis: false, prix: 0, x2: true }
+  ],
+
+ contacts: [
+    { faction: "Ballas", nom: "Jina", num: "555-8772", note: "OG Grove / Contact graine" },
+    { faction: "Ballas", nom: "Jim", num: "555-0340", note: "Tout le temps là" },
+    { faction: "Zion Lion", nom: "King de la jungle", num: "555-4603", note: "Chef Zion Lion / chef recel" },
+    { faction: "Vagos", nom: "Framboise", num: "555-1176", note: "El Jefe ?" },
+    { faction: "Vagos", nom: "Kira", num: "555-7929", note: "" },
+    { faction: "Vagos", nom: "Tyrese", num: "555-4186", note: "" },
+    { faction: "Ballas", nom: "Kang", num: "555-1381", note: "N2" },
+    { faction: "Ballas", nom: "Lemmy", num: "555-6933", note: "" },
+    { faction: "Ballas", nom: "Jett", num: "555-2097", note: "" },
+    { faction: "Forsaken", nom: "Le Serbe", num: "555-7025", note: "N1" },
+    { faction: "Forsaken", nom: "Damian", num: "555-0877", note: "N2" },
+    { faction: "Forsaken", nom: "Agur", num: "555-1569", note: "" },
+    { faction: "Forsaken", nom: "BenBen", num: "555-4815", note: "" },
+    { faction: "Forsaken", nom: "Lola", num: "555-7023", note: "" },
+    { faction: "Forsaken", nom: "Llanzo", num: "555-6734", note: "" },
+    { faction: "Forsaken", nom: "Ed", num: "555-8045", note: "" },
+    { faction: "Forsaken", nom: "Shane", num: "555-8925", note: "" },
+    { faction: "Aztecas", nom: "Gad", num: "555-5072", note: "" },
+    { faction: "Aztecas", nom: "Duke", num: "555-9521", note: "" },
+    { faction: "Aztecas", nom: "Yuri", num: "555-9450", note: "" },
+    { faction: "Zion Lion", nom: "Aria", num: "555-9085", note: "N2" },
+    { faction: "Zion Lion", nom: "Maël", num: "555-3392", note: "N2" },
+    { faction: "Zion Lion", nom: "Arthur", num: "555-5376", note: "" },
+    { faction: "Zion Lion", nom: "JD", num: "555-2541", note: "" },
+    { faction: "Zion Lion", nom: "Axel", num: "555-5608", note: "" },
+    { faction: "Zion Lion", nom: "Eddie", num: "555-9442", note: "" },
+    { faction: "Zion Lion", nom: "William", num: "555-8240", note: "" },
+    { faction: "Zion Lion", nom: "Esperanza", num: "555-5533", note: "" },
+    { faction: "Zion Lion", nom: "Allan", num: "555-9847", note: "" },
+    { faction: "MADZ", nom: "Demar", num: "555-0767", note: "" },
+    { faction: "MADZ", nom: "Maddie", num: "555-6084", note: "" },
+    { faction: "MADZ", nom: "Al", num: "555-4502", note: "" },
+    { faction: "MADZ", nom: "Sancho", num: "555-8978", note: "" },
+    { faction: "MADZ", nom: "Naya", num: "555-8543", note: "" },
+    { faction: "Indépendant / PM", nom: "Laszlo", num: "555-3520", note: "" },
+    { faction: "Indépendant / PM", nom: "Ivy", num: "555-4109", note: "" },
+    { faction: "MADZ", nom: "Victor", num: "555-2499", note: "" },
+    { faction: "Autre", nom: "Vicomte", num: "555-8420", note: "" },
+    { faction: "Autre", nom: "Joseph", num: "555-2974", note: "" },
+    { faction: "Vagos", nom: "Finn", num: "555-3369", note: "" },
+    { faction: "Los Lowcost", nom: "Sergio", num: "555-7423", note: "N1" },
+    { faction: "Los Lowcost", nom: "Tom", num: "555-2752", note: "N2" },
+    { faction: "Los Lowcost", nom: "Izack", num: "555-1037", note: "" },
+    { faction: "Los Lowcost", nom: "John", num: "555-7424", note: "" },
+    { faction: "Los Lowcost", nom: "Ruiz", num: "555-9827", note: "" },
+    { faction: "Los Lowcost", nom: "Mike", num: "555-7344", note: "" },
+    { faction: "Los Lowcost", nom: "Marco", num: "555-3172", note: "" },
+    { faction: "Indépendant / PM", nom: "Bob", num: "555-4243", note: "" }
+  ],
+  treso: [
+    { date: "2026-12-26 17:30:22", membre: "Jago Thorne", motif: "Transaction rapide", propre: -5000000, sale: 0 },
+    { date: "2026-12-26 17:30:05", membre: "Jago Thorne", motif: "Transaction rapide", propre: 5000000, sale: 0 },
+    { date: "2026-12-26 15:06:59", membre: "Garett Caldwell", motif: "Virement reçu de Jago Thorne", propre: 1, sale: 0 },
+    { date: "2026-12-26 15:06:59", membre: "Jago Thorne", motif: "Virement envoyé à Garett Caldwell", propre: -1, sale: 0 },
+    { date: "2026-12-26 15:06:49", membre: "Garett Caldwell", motif: "Virement reçu de Jago Thorne", propre: 1, sale: 0 },
+    { date: "2026-12-26 15:06:49", membre: "Jago Thorne", motif: "Virement envoyé à Garett Caldwell", propre: -1, sale: 0 },
+    { date: "2026-12-26 14:54:48", membre: "Jago Thorne", motif: "Virement reçu de Garett Caldwell (test)", propre: 1, sale: 0 },
+    { date: "2026-12-26 14:54:48", membre: "Garett Caldwell", motif: "Virement envoyé à Jago Thorne (test)", propre: -1, sale: 0 },
+    { date: "2026-12-26 14:53:44", membre: "Jago Thorne", motif: "Virement reçu de Garett Caldwell (test)", propre: 1, sale: 0 },
+    { date: "2026-12-26 14:53:44", membre: "Garett Caldwell", motif: "Virement envoyé à Jago Thorne (test)", propre: -1, sale: 0 },
+    { date: "2026-12-26 05:11:40", membre: "Jago Thorne", motif: "Transaction rapide", propre: 0, sale: -1 },
+    { date: "2026-12-26 05:11:29", membre: "Jago Thorne", motif: "Transaction rapide", propre: 0, sale: 1 },
+    { date: "2026-12-26 05:06:33", membre: "Jago Thorne", motif: "Transaction rapide", propre: -1, sale: 0 },
+    { date: "2026-12-26 05:05:53", membre: "Jago Thorne", motif: "Test", propre: 1, sale: 0 }
+  ],
+  cibleCaisseNoire: 550000,
+  bdd: [
+    { nom: "Argent sale", poids: 0, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Liasses", poids: 0.1, prix: [30,50, 45,75, 18,30, 0,45, 18,30, 24,40, 35,58, 0,0] },
+    { nom: "Marchandises", poids: 0.15, prix: [70,115, 60,100, 51,85, 0,120, 48,80, 60,100, 70,115, 0,0] },
+    { nom: "Sacs de sup", poids: 0.15, prix: [70,115, 60,100, 51,85, 0,120, 48,80, 60,100, 70,115, 0,0] },
+    { nom: "Graines", poids: 0.01, prix: [60,100, 0,0, 0,0, 0,0, 0,0, 0,0, 60,100, 0,0] },
+    { nom: "Pochon de Weed", poids: 0.3, prix: [60,100, 60,100, 0,0, 0,0, 0,0, 0,0, 60,100, 0,0] },
+    { nom: "Tête de Weed", poids: 0.3, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Coke", poids: 0.3, prix: [0,0, 0,0, 0,0, 0,0, 190,280, 0,0, 0,0, 0,0] },
+    { nom: "Meth", poids: 0.3, prix: [0,0, 0,0, 0,0, 264,440, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Pseudo", poids: 0.3, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Paquet Pseudo B", poids: 3, prix: [0,0, 600,1000, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Paquet Pseudo M", poids: 3, prix: [0,0, 840,1400, 0,0, 0,0, 0,0, 0,0, 0,0, 800,0] },
+    { nom: "Paquet Pseudo H", poids: 3, prix: [0,0, 1080,1800, 0,0, 0,0, 0,0, 0,0, 0,0, 1000,0] },
+    { nom: "Menottes", poids: 0.4, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "GpB", poids: 2.5, prix: [0,0, 0,0, 3600,5000, 0,0, 0,0, 3600,5000, 0,0, 0,0] },
+    { nom: "PL", poids: 1.5, prix: [0,0, 0,0, 5000,8400, 0,0, 0,0, 5400,9000, 0,0, 0,0] },
+    { nom: "UZI", poids: 3, prix: [0,0, 0,0, 84000,140000, 0,0, 0,0, 72000,120000, 0,0, 80000,120000] },
+    { nom: "FAP", poids: 4, prix: [0,0, 0,0, 60000,100000, 0,0, 0,0, 60000,100000, 0,0, 0,0] },
+    { nom: "AK47", poids: 3, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 500000,840000] },
+    { nom: "AK-U", poids: 3, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 500000,840000] },
+    { nom: "Kit de crochetage", poids: 0.2, prix: [0,0, 0,0, 0,200, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Charg. 9mm", poids: 0.1, prix: [0,0, 0,0, 50,80, 0,0, 1100,1400, 50,80, 0,0, 0,0] },
+    { nom: "Radio", poids: 0.5, prix: [0,0, 0,0, 45000,75000, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Munitions", poids: 0.1, prix: [0,0, 0,0, 50,80, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Charg. 7.62mm", poids: 0.1, prix: [0,0, 66,0, 50,80, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "PdC", poids: 1.5, prix: [0,0, 0,0, 5000,8400, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Calibre 12", poids: 0.1, prix: [0,0, 0,0, 50,80, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Charg. 9mm C3", poids: 0.1, prix: [0,0, 0,0, 50,80, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Armes B.", poids: 1.5, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,8400, 0,0, 0,0] },
+    { nom: "Chocolat", poids: 8, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Tartiflette", poids: 5, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] },
+    { nom: "Licorne", poids: 15, prix: [0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0, 0,0] }
+  ]
+};
+
+var state = JSON.parse(localStorage.getItem("nemesis_v2_data")) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+function showToast(msg) {
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function() { t.style.display = "none"; }, 3000);
+}
+
+function saveAll() {
+  state.opTitre = document.getElementById("op-titre").value;
+  state.op.nom = document.getElementById("op-nom").value;
+  state.op.radio = document.getElementById("op-radio").value;
+  state.op.radio2 = document.getElementById("op-radio2").value;
+  state.op.heure = document.getElementById("op-heure").value;
+  localStorage.setItem("nemesis_v2_data", JSON.stringify(state));
+}
+
+function resetData() {
+  if (confirm("Réinitialiser toutes les données aux valeurs d'origine du Google Sheet ?")) {
+    localStorage.removeItem("nemesis_v2_data");
+    state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    recalcAll();
+    showToast("Données réinitialisées !");
+  }
+}
+
+function exportJSON() {
+  var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "nemesis_sauvegarde.json";
+  a.click();
+}
+
+function importJSON(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      state = JSON.parse(evt.target.result);
+      recalcAll();
+      showToast("Sauvegarde importée !");
+    } catch (err) {
+      showToast("Fichier JSON invalide.");
+    }
+  };
+  reader.readAsText(file);
+}
+
+function openTab(id, btn) {
+  document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
+  document.querySelectorAll("nav.main-nav button").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById(id).classList.add("active");
+  btn.classList.add("active");
+}
+
+function openSubTab(parentId, subId, btn) {
+  var parent = document.getElementById(parentId);
+  parent.querySelectorAll(".subtab").forEach(function(s) { s.classList.remove("active"); });
+  parent.querySelectorAll(".sub-nav button").forEach(function(b) { b.classList.remove("active"); });
+  document.getElementById(subId).classList.add("active");
+  btn.classList.add("active");
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString("fr-FR"); }
+
+function parseNum(str) {
+  var clean = String(str).replace(/\s/g, "").replace(/[^\d.-]/g, "");
+  var val = parseFloat(clean);
+  return isNaN(val) ? 0 : val;
+}
+
+function stylePlanSelect(sel) {
+  var val = sel.value;
+  sel.style.fontWeight = "bold";
+  sel.style.textAlign = "center";
+  sel.style.cursor = "pointer";
+  if (val === "✓" || val === "V") {
+    sel.style.backgroundColor = "rgba(16, 185, 129, 0.2)";
+    sel.style.color = "#10b981";
+    sel.style.borderColor = "#10b981";
+  } else if (val === "✗" || val === "X") {
+    sel.style.backgroundColor = "rgba(225, 29, 72, 0.2)";
+    sel.style.color = "#e11d48";
+    sel.style.borderColor = "#e11d48";
+  } else if (val === "?") {
+    sel.style.backgroundColor = "rgba(245, 158, 11, 0.2)";
+    sel.style.color = "#f59e0b";
+    sel.style.borderColor = "#f59e0b";
+  } else {
+    sel.style.backgroundColor = "var(--bg)";
+    sel.style.color = "var(--text)";
+    sel.style.borderColor = "var(--border)";
+  }
+}
+
+function styleStatutSelect(sel, td) {
+  var val = String(sel.value || "").trim().toLowerCase();
+  var bg = "#171a21";
+  var border = "#2c3240";
+
+  if (val === "présent" || val === "present") {
+    bg = "#065f46"; // Vert foncé
+    border = "#10b981";
+  } else if (val === "absent") {
+    bg = "#7f1d1d"; // Rouge foncé
+    border = "#e11d48";
+  } else if (val === "pause") {
+    bg = "#78350f"; // Orange foncé
+    border = "#f59e0b";
+  } else if (val === "disponible") {
+    bg = "#1e3a8a"; // Bleu foncé
+    border = "#3b82f6";
+  } else if (val === "continent") {
+    bg = "#090a0d"; // Noir
+    border = "#4b5563";
+  }
+
+  td.style.backgroundColor = bg;
+  sel.style.backgroundColor = bg;
+  sel.style.color = "#ffffff";
+  sel.style.borderColor = border;
+  sel.style.fontWeight = "600";
+  sel.style.textAlign = "center";
+  sel.style.textAlignLast = "center";
+  sel.style.cursor = "pointer";
+}
+
+function renderMembres() {
+  var tbody = document.querySelector("#tbl-membres tbody");
+  var planBody = document.querySelector("#tbl-planning tbody");
+  var txSelect = document.getElementById("tx-membre");
+  var prevMembre = txSelect.value;
+  tbody.innerHTML = "";
+  planBody.innerHTML = "";
+  txSelect.innerHTML = "";
+
+  var ths = document.querySelectorAll("#tbl-membres thead th");
+  if (ths.length >= 3) {
+    ths[0].className = "center";
+    ths[2].className = "center";
+  }
+
+  var statutsList = ["Présent", "Absent", "Pause", "Disponible", "Continent"];
+
+  for (var i = 0; i < state.membres.length; i++) {
+    var m = state.membres[i];
+    var tr = document.createElement("tr");
+
+    // Colonne 1 : Menu déroulant Statut coloré et centré
+    var tdStat = document.createElement("td");
+    tdStat.className = "center";
+    var selStat = document.createElement("select");
+    var foundStat = false;
+
+    statutsList.forEach(function(st) {
+      var o = document.createElement("option");
+      o.value = st;
+      o.textContent = st;
+      if (st.toLowerCase() === String(m.statut || "").trim().toLowerCase()) {
+        o.selected = true;
+        foundStat = true;
+      }
+      selStat.appendChild(o);
+    });
+
+    if (!foundStat && m.statut) {
+      var customOpt = document.createElement("option");
+      customOpt.value = m.statut;
+      customOpt.textContent = m.statut;
+      customOpt.selected = true;
+      selStat.appendChild(customOpt);
+    }
+
+    styleStatutSelect(selStat, tdStat);
+    selStat.onchange = (function(idx, selectEl, cellEl) {
+      return function() {
+        state.membres[idx].statut = selectEl.value;
+        styleStatutSelect(selectEl, cellEl);
+        saveAll();
+      };
+    })(i, selStat, tdStat);
+    tdStat.appendChild(selStat);
+
+    // Colonne 2 : Nom du membre
+    var tdNom = document.createElement("td");
+    tdNom.contentEditable = "true";
+    tdNom.textContent = m.nom;
+    tdNom.onblur = (function(idx) { return function() { state.membres[idx].nom = this.innerText; recalcAll(); }; })(i);
+
+    // Colonne 3 : Banque centrée + vert clair
+    var tdBanq = document.createElement("td");
+    tdBanq.className = "center";
+    tdBanq.style.color = "#4ade80";
+    tdBanq.style.fontWeight = "600";
+    tdBanq.style.fontVariantNumeric = "tabular-nums";
+    tdBanq.contentEditable = "true";
+    tdBanq.textContent = fmt(m.banque) + " $";
+    tdBanq.onblur = (function(idx) { return function() { state.membres[idx].banque = parseNum(this.innerText); recalcAll(); }; })(i);
+
+    // Colonne 4 : Supprimer
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = (function(idx) { return function() { state.membres.splice(idx, 1); recalcAll(); }; })(i);
+    tdDel.appendChild(btn);
+
+    tr.append(tdStat, tdNom, tdBanq, tdDel);
+    tbody.appendChild(tr);
+
+    // Ligne Planning Semaine
+    var trPlan = document.createElement("tr");
+    var tdPNom = document.createElement("td");
+    tdPNom.textContent = m.nom;
+    trPlan.appendChild(tdPNom);
+
+    for (var d = 0; d < 7; d++) {
+      var tdP = document.createElement("td");
+      tdP.className = "center";
+      var sel = document.createElement("select");
+      var curVal = m.plan[d] || "";
+      if (curVal === "V") curVal = "✓";
+      if (curVal === "X") curVal = "✗";
+
+      ["", "✓", "✗", "?"].forEach(function(optVal) {
+        var o = document.createElement("option");
+        o.value = optVal;
+        o.textContent = optVal === "" ? "—" : optVal;
+        if (optVal === curVal) o.selected = true;
+        sel.appendChild(o);
+      });
+
+      if (typeof stylePlanSelect === "function") stylePlanSelect(sel);
+      sel.onchange = (function(idx, day, selectEl) {
+        return function() {
+          state.membres[idx].plan[day] = selectEl.value;
+          if (typeof stylePlanSelect === "function") stylePlanSelect(selectEl);
+          saveAll();
+        };
+      })(i, d, sel);
+
+      tdP.appendChild(sel);
+      trPlan.appendChild(tdP);
+    }
+    planBody.appendChild(trPlan);
+
+    var opt = document.createElement("option");
+    opt.value = m.nom;
+    opt.textContent = m.nom;
+    txSelect.appendChild(opt);
+  }
+  if (prevMembre) txSelect.value = prevMembre;
+  document.getElementById("op-titre").value = state.opTitre;
+  onTypeOpChange(true);
+}
+
+function addMembre() {
+  state.membres.push({ statut: "Présent", nom: "Nouveau Membre", banque: 0, plan: ["","","","","","",""] });
+  recalcAll();
+}
+
+function onTypeOpChange(keepValue) {
+  var typeOp = document.getElementById("tx-type").value;
+  var r15 = document.getElementById("tx-r15");
+  var lbl = document.getElementById("lbl-r15");
+  var prev = r15.value;
+  r15.innerHTML = "";
+
+  if (typeOp === "TRANSACTION") {
+    lbl.textContent = "Fonds (R15)";
+    r15.disabled = false;
+    ["Argent propre", "Argent sale"].forEach(function(f) {
+      var o = document.createElement("option");
+      o.value = f; o.textContent = f;
+      r15.appendChild(o);
+    });
+    if (keepValue && (prev === "Argent propre" || prev === "Argent sale")) r15.value = prev;
+    else r15.value = "Argent propre";
+  } else if (typeOp === "VIREMENT") {
+    lbl.textContent = "Bénéficiaire (R15)";
+    r15.disabled = false;
+    state.membres.forEach(function(m) {
+      if (m.nom && m.nom !== "?") {
+        var o = document.createElement("option");
+        o.value = m.nom; o.textContent = m.nom;
+        r15.appendChild(o);
+      }
+    });
+    if (keepValue && prev) r15.value = prev;
+  } else {
+    lbl.textContent = "Fonds / Bénéficiaire (R15)";
+    r15.disabled = true;
+  }
+}
+
+function majSoldeMembre(nomRecherche, delta) {
+  var target = String(nomRecherche).trim().toLowerCase();
+  for (var i = 0; i < state.membres.length; i++) {
+    if (String(state.membres[i].nom).trim().toLowerCase() === target) {
+      state.membres[i].banque = (Number(state.membres[i].banque) || 0) + delta;
+      break;
+    }
+  }
+}
+
+function majCoffreArgentSale(delta) {
+  var maxVal = -Infinity;
+  var bestIdx = 0;
+  for (var i = 0; i < state.coffres.length; i++) {
+    var val = Number(state.coffres[i].items["Argent sale"]) || 0;
+    if (val > maxVal) {
+      maxVal = val;
+      bestIdx = i;
+    }
+  }
+  var nouveauStock = maxVal + delta;
+  if (nouveauStock < 0) {
+    showToast("⚠️ Stock d'argent sale insuffisant dans le plus grand coffre (" + fmt(maxVal) + " $).");
+    return false;
+  }
+  state.coffres[bestIdx].items["Argent sale"] = nouveauStock;
+  return true;
+}
+
+function validerOperation() {
+  var typeOp = document.getElementById("tx-type").value.toUpperCase();
+  var membre = document.getElementById("tx-membre").value.trim();
+  var fondsOuBenef = document.getElementById("tx-r15").value.trim();
+  var raison = document.getElementById("tx-raison").value.trim();
+  var montant = parseFloat(document.getElementById("tx-montant").value);
+
+  if (isNaN(montant) || montant === 0 || membre === "" || membre === "?") {
+    showToast("⚠️ Vérifie le membre et le montant.");
+    return;
+  }
+
+  var now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  var lignesAInserer = [];
+
+  if (typeOp === "TRANSACTION") {
+    var motifFinal = raison && raison !== "?" ? raison : "Transaction rapide";
+    var isSale = fondsOuBenef.toLowerCase().indexOf("sale") !== -1;
+
+    if (!isSale) {
+      majSoldeMembre(membre, montant);
+      lignesAInserer.push({ date: now, membre: membre, motif: motifFinal, propre: montant, sale: 0 });
+    } else {
+      if (!majCoffreArgentSale(montant)) return;
+      lignesAInserer.push({ date: now, membre: membre, motif: motifFinal, propre: 0, sale: montant });
+    }
+  } else if (typeOp === "AMENDE") {
+    var montantNegatif = -Math.abs(montant);
+    var motifAmende = raison && raison !== "?" ? "Amende : " + raison : "Amende";
+    lignesAInserer.push({ date: now, membre: membre, motif: motifAmende, propre: montantNegatif, sale: 0 });
+    majSoldeMembre(membre, montantNegatif);
+  } else if (typeOp === "VIREMENT") {
+    var montantPositif = Math.abs(montant);
+    if (!fondsOuBenef || fondsOuBenef === "?" || fondsOuBenef === membre) {
+      showToast("⚠️ Bénéficiaire invalide.");
+      return;
+    }
+    var detail = raison && raison !== "?" ? " (" + raison + ")" : "";
+    lignesAInserer.push({ date: now, membre: fondsOuBenef, motif: "Virement reçu de " + membre + detail, propre: montantPositif, sale: 0 });
+    lignesAInserer.push({ date: now, membre: membre, motif: "Virement envoyé à " + fondsOuBenef + detail, propre: -montantPositif, sale: 0 });
+    majSoldeMembre(membre, -montantPositif);
+    majSoldeMembre(fondsOuBenef, montantPositif);
+  }
+
+  if (lignesAInserer.length > 0) {
+    state.treso = lignesAInserer.concat(state.treso).slice(0, 200);
+    document.getElementById("tx-raison").value = "";
+    document.getElementById("tx-montant").value = 0;
+    recalcAll();
+    showToast("✅ Enregistré !");
+  }
+}
+function toggleCalcOverride(nomObjet) {
+  if (!state.calcRecel.overrides) state.calcRecel.overrides = {};
+  state.calcRecel.overrides[nomObjet] = !state.calcRecel.overrides[nomObjet];
+  recalcAll();
+}
+
+function encaisserRecel() {
+  if (!state.calcRecel.overrides) state.calcRecel.overrides = {};
+  var membre = document.getElementById("calc-recel-membre").value;
+  var contact = document.getElementById("calc-recel-contact").value;
+  var globalSale = document.getElementById("calc-recel-fonds").value === "Argent sale";
+  var isNemesisAchat = (contact === "NEMESIS");
+  var baseFIdx = FACTIONS_BDD.indexOf(contact) * 2;
+
+  var totPropre = 0;
+  var totSale = 0;
+
+  state.bdd.forEach(function(b) {
+    if (b.nom.toLowerCase() === "argent sale") return;
+    var q = state.calcRecel.qtes[b.nom] || 0;
+    if (q <= 0) return;
+
+    var overridden = !!state.calcRecel.overrides[b.nom];
+    var ligneIsSale = globalSale ? !overridden : overridden;
+    var prixU = b.prix[baseFIdx + (ligneIsSale ? 1 : 0)] || 0;
+    var sub = q * prixU;
+
+    if (ligneIsSale) totSale += sub;
+    else totPropre += sub;
+  });
+
+  if (totPropre === 0 && totSale === 0) {
+    showToast("⚠️ Montant nul.");
+    return;
+  }
+
+  var signe = isNemesisAchat ? -1 : 1;
+  var deltaPropre = totPropre * signe;
+  var deltaSale = totSale * signe;
+
+  // Vérification des fonds avant débit si NEMESIS est sélectionné
+  if (isNemesisAchat) {
+    if (deltaSale < 0) {
+      var maxSaleCoffre = 0;
+      state.coffres.forEach(function(c) {
+        var v = Number(c.items["Argent sale"]) || 0;
+        if (v > maxSaleCoffre) maxSaleCoffre = v;
+      });
+      if (maxSaleCoffre + deltaSale < 0) {
+        showToast("⚠️ Argent sale insuffisant dans le plus grand coffre (" + fmt(maxSaleCoffre) + " $).");
+        return;
+      }
+    }
+    if (deltaPropre < 0) {
+      var mObj = state.membres.find(function(m) { return m.nom === membre; });
+      if (!mObj || (Number(mObj.banque) || 0) + deltaPropre < 0) {
+        showToast("⚠️ Solde bancaire insuffisant pour " + membre + ".");
+        return;
+      }
+    }
+  }
+
+  if (deltaSale !== 0) {
+    if (!majCoffreArgentSale(deltaSale)) return;
+  }
+  if (deltaPropre !== 0) {
+    majSoldeMembre(membre, deltaPropre);
+  }
+
+  var now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  var motif = isNemesisAchat ? "Achat interne (NEMESIS)" : "Vente Recel (" + contact + ")";
+  state.treso.unshift({
+    date: now,
+    membre: membre,
+    motif: motif,
+    propre: deltaPropre,
+    sale: deltaSale
+  });
+
+  state.calcRecel.qtes = {};
+  state.calcRecel.overrides = {};
+  recalcAll();
+  showToast(isNemesisAchat ? "✅ Achat débité !" : "✅ Vente encaissée !");
+}
+
+function addCoffreItem() {
+  var baseNom = "Nouvel Objet";
+  var nom = baseNom;
+  var count = 1;
+  while (state.bdd.some(function(b) { return b.nom.toLowerCase() === nom.toLowerCase(); })) {
+    count++;
+    nom = baseNom + " " + count;
+  }
+  state.bdd.push({ nom: nom, poids: 0.1, prix: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] });
+  recalcAll();
+  showToast("✅ Ligne ajoutée aux coffres et à la BDD !");
+}
+
+function renameBddItem(index, newName) {
+  var cleanName = String(newName || "").trim();
+  var oldName = state.bdd[index].nom;
+  if (!cleanName || cleanName === oldName) {
+    recalcAll();
+    return;
+  }
+
+  var existingIdx = -1;
+  for (var i = 0; i < state.bdd.length; i++) {
+    if (i !== index && state.bdd[i].nom.toLowerCase() === cleanName.toLowerCase()) {
+      existingIdx = i;
+      break;
+    }
+  }
+
+  if (existingIdx !== -1) {
+    var targetName = state.bdd[existingIdx].nom;
+    state.coffres.forEach(function(c) {
+      var qOld = c.items[oldName] || 0;
+      if (qOld > 0) {
+        c.items[targetName] = (c.items[targetName] || 0) + qOld;
+      }
+      delete c.items[oldName];
+    });
+    if (state.calcRecel.qtes[oldName]) {
+      state.calcRecel.qtes[targetName] = (state.calcRecel.qtes[targetName] || 0) + state.calcRecel.qtes[oldName];
+      delete state.calcRecel.qtes[oldName];
+    }
+    state.bdd.splice(index, 1);
+    showToast("🔗 Fusionné avec l'objet existant : " + targetName);
+  } else {
+    state.bdd[index].nom = cleanName;
+    state.coffres.forEach(function(c) {
+      if (Object.prototype.hasOwnProperty.call(c.items, oldName)) {
+        c.items[cleanName] = c.items[oldName];
+        delete c.items[oldName];
+      }
+    });
+    if (Object.prototype.hasOwnProperty.call(state.calcRecel.qtes, oldName)) {
+      state.calcRecel.qtes[cleanName] = state.calcRecel.qtes[oldName];
+      delete state.calcRecel.qtes[oldName];
+    }
+    showToast("✏️ Objet renommé et synchronisé avec la BDD !");
+  }
+  recalcAll();
+}
+
+var showPoidsCoffres = false;
+var showDelCoffres = false;
+
+function togglePoidsCoffres(btn) {
+  showPoidsCoffres = !showPoidsCoffres;
+  btn.textContent = showPoidsCoffres ? "Masquer Poids" : "Afficher Poids";
+  btn.style.background = showPoidsCoffres ? "var(--accent)" : "";
+  btn.style.color = showPoidsCoffres ? "#fff" : "";
+  renderCoffres();
+}
+
+function toggleDelCoffres(btn) {
+  showDelCoffres = !showDelCoffres;
+  btn.textContent = showDelCoffres ? "Terminer" : "Supprimer Lignes";
+  btn.style.background = showDelCoffres ? "var(--accent)" : "";
+  btn.style.color = showDelCoffres ? "#fff" : "";
+  renderCoffres();
+}
+
+function addCoffreItem() {
+  var baseNom = "Nouvel Objet";
+  var nom = baseNom;
+  var count = 1;
+  while (state.bdd.some(function(b) { return b.nom.toLowerCase() === nom.toLowerCase(); })) {
+    count++;
+    nom = baseNom + " " + count;
+  }
+  state.bdd.push({ nom: nom, poids: 0.1, prix: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] });
+  recalcAll();
+  showToast("✅ Ligne ajoutée aux coffres et à la BDD !");
+}
+
+function deleteBddItem(index) {
+  var itemNom = state.bdd[index].nom;
+  if (!confirm("Supprimer « " + itemNom + " » de tous les coffres et de la base de données ?")) return;
+  state.coffres.forEach(function(c) {
+    delete c.items[itemNom];
+  });
+  delete state.calcRecel.qtes[itemNom];
+  state.bdd.splice(index, 1);
+  recalcAll();
+  showToast("🗑️ Ligne supprimée.");
+}
+
+function renameBddItem(index, newName) {
+  var cleanName = String(newName || "").trim();
+  var oldName = state.bdd[index].nom;
+  if (!cleanName || cleanName === oldName) {
+    recalcAll();
+    return;
+  }
+
+  var existingIdx = -1;
+  for (var i = 0; i < state.bdd.length; i++) {
+    if (i !== index && state.bdd[i].nom.toLowerCase() === cleanName.toLowerCase()) {
+      existingIdx = i;
+      break;
+    }
+  }
+
+  if (existingIdx !== -1) {
+    var targetName = state.bdd[existingIdx].nom;
+    state.coffres.forEach(function(c) {
+      var qOld = c.items[oldName] || 0;
+      if (qOld > 0) c.items[targetName] = (c.items[targetName] || 0) + qOld;
+      delete c.items[oldName];
+    });
+    if (state.calcRecel.qtes[oldName]) {
+      state.calcRecel.qtes[targetName] = (state.calcRecel.qtes[targetName] || 0) + state.calcRecel.qtes[oldName];
+      delete state.calcRecel.qtes[oldName];
+    }
+    state.bdd.splice(index, 1);
+    showToast("🔗 Fusionné avec l'objet existant : " + targetName);
+  } else {
+    state.bdd[index].nom = cleanName;
+    state.coffres.forEach(function(c) {
+      if (Object.prototype.hasOwnProperty.call(c.items, oldName)) {
+        c.items[cleanName] = c.items[oldName];
+        delete c.items[oldName];
+      }
+    });
+    if (Object.prototype.hasOwnProperty.call(state.calcRecel.qtes, oldName)) {
+      state.calcRecel.qtes[cleanName] = state.calcRecel.qtes[oldName];
+      delete state.calcRecel.qtes[oldName];
+    }
+    showToast("✏️ Objet renommé et synchronisé avec la BDD !");
+  }
+  recalcAll();
+}
+
+function renderCoffres() {
+  var container = document.getElementById("coffres-container");
+  container.innerHTML = "";
+
+  // Dégradé de rouges du plus foncé (QG) au plus clair (Appart 4)
+  var redShades = [
+    { bg: "#2b1116", border: "#7f1d1d" },
+    { bg: "#36161d", border: "#991b1b" },
+    { bg: "#421b24", border: "#b91c1c" },
+    { bg: "#4f212b", border: "#dc2626" },
+    { bg: "#5c2733", border: "#ef4444" }
+  ];
+
+  state.coffres.forEach(function(c, ci) {
+    var totalPoids = 0;
+    var shade = redShades[ci % redShades.length];
+
+    var card = document.createElement("div");
+    card.className = "card";
+    card.style.backgroundColor = shade.bg;
+    card.style.borderColor = shade.border;
+    card.style.padding = "8px 10px";
+    card.style.marginBottom = "0";
+
+    var h2 = document.createElement("h2");
+    h2.style.flexDirection = "column";
+    h2.style.alignItems = "stretch";
+    h2.style.gap = "4px";
+    h2.style.borderBottomColor = shade.border;
+
+    var topRow = document.createElement("div");
+    topRow.style.display = "flex";
+    topRow.style.justifyContent = "space-between";
+    topRow.style.alignItems = "center";
+
+    var spanNom = document.createElement("span");
+    spanNom.contentEditable = "true";
+    spanNom.style.color = "#fff";
+    spanNom.style.fontSize = "11px";
+    spanNom.textContent = c.nom;
+    spanNom.onblur = function() { state.coffres[ci].nom = this.innerText; saveAll(); };
+
+    var btnAdd = document.createElement("button");
+    btnAdd.textContent = "+ Ligne";
+    btnAdd.style.background = "rgba(0,0,0,0.35)";
+    btnAdd.style.borderColor = shade.border;
+    btnAdd.style.padding = "2px 6px";
+    btnAdd.style.fontSize = "10px";
+    btnAdd.onclick = addCoffreItem;
+
+    topRow.append(spanNom, btnAdd);
+
+    var spanPoids = document.createElement("div");
+    spanPoids.style.fontSize = "11px";
+    spanPoids.style.color = "#fca5a5";
+    spanPoids.style.fontWeight = "bold";
+
+    h2.append(topRow, spanPoids);
+
+    var tbl = document.createElement("table");
+    tbl.style.fontSize = "12px";
+    tbl.style.marginBottom = "0";
+
+    var theadHtml = "<thead><tr><th style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Objet</th>";
+    if (showPoidsCoffres) {
+      theadHtml += "<th class='num' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Poids</th>";
+    }
+    theadHtml += "<th class='num' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 6px;'>Qté</th>";
+    if (showDelCoffres) {
+      theadHtml += "<th class='center' style='background:rgba(0,0,0,0.35);color:#fca5a5;padding:4px 4px;width:28px;'></th>";
+    }
+    theadHtml += "</tr></thead>";
+    tbl.innerHTML = theadHtml;
+
+    var tbody = document.createElement("tbody");
+
+    state.bdd.forEach(function(b, bi) {
+    if (b.nom.toLowerCase() === "argent sale") return;
+      var qte = c.items[b.nom] || 0;
+      var p = +(qte * b.poids).toFixed(2);
+      totalPoids += p;
+
+      var tr = document.createElement("tr");
+      tr.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.18)" : "rgba(255,255,255,0.03)";
+
+      var tdNom = document.createElement("td");
+      tdNom.contentEditable = "true";
+      tdNom.style.padding = "4px 6px";
+      tdNom.style.borderColor = "rgba(255,255,255,0.08)";
+      tdNom.textContent = b.nom;
+      tdNom.onblur = function() { renameBddItem(bi, this.innerText); };
+      tr.appendChild(tdNom);
+
+      if (showPoidsCoffres) {
+        var tdP = document.createElement("td");
+        tdP.className = "num";
+        tdP.style.padding = "4px 6px";
+        tdP.style.borderColor = "rgba(255,255,255,0.08)";
+        tdP.style.color = "#cbd5e1";
+        tdP.textContent = p;
+        tr.appendChild(tdP);
+      }
+
+      var tdQ = document.createElement("td");
+      tdQ.className = "num";
+      tdQ.contentEditable = "true";
+      tdQ.style.padding = "4px 6px";
+      tdQ.style.borderColor = "rgba(255,255,255,0.08)";
+      tdQ.style.fontWeight = qte > 0 ? "bold" : "normal";
+      tdQ.style.color = qte > 0 ? "#ffffff" : "rgba(255,255,255,0.45)";
+      tdQ.textContent = qte;
+      tdQ.onblur = function() { state.coffres[ci].items[b.nom] = parseNum(this.innerText); recalcAll(); };
+      tr.appendChild(tdQ);
+
+      if (showDelCoffres) {
+        var tdDel = document.createElement("td");
+        tdDel.className = "center";
+        tdDel.style.padding = "2px";
+        tdDel.style.borderColor = "rgba(255,255,255,0.08)";
+        var btnDel = document.createElement("button");
+        btnDel.className = "btn-del";
+        btnDel.textContent = "✕";
+        btnDel.onclick = function() { deleteBddItem(bi); };
+        tdDel.appendChild(btnDel);
+        tr.appendChild(tdDel);
+      }
+
+      tbody.appendChild(tr);
+    });
+
+    spanPoids.textContent = "Poids total : " + totalPoids.toFixed(2) + " kg";
+    var saleBox = document.createElement("div");
+    saleBox.style.display = "flex";
+    saleBox.style.justifyContent = "space-between";
+    saleBox.style.alignItems = "center";
+    saleBox.style.background = "rgba(0,0,0,0.35)";
+    saleBox.style.border = "1px solid " + shade.border;
+    saleBox.style.borderRadius = "4px";
+    saleBox.style.padding = "4px 8px";
+    saleBox.style.marginBottom = "6px";
+
+    var saleLbl = document.createElement("span");
+    saleLbl.style.fontSize = "11px";
+    saleLbl.style.color = "#fde047";
+    saleLbl.style.fontWeight = "600";
+    saleLbl.textContent = "Argent sale :";
+
+    var saleVal = document.createElement("span");
+    saleVal.contentEditable = "true";
+    saleVal.style.fontSize = "12px";
+    saleVal.style.fontWeight = "bold";
+    saleVal.style.color = "#facc15";
+    saleVal.style.cursor = "text";
+    saleVal.textContent = fmt(c.items["Argent sale"] || 0) + " $";
+    saleVal.onblur = function() {
+      state.coffres[ci].items["Argent sale"] = Math.max(0, parseNum(this.innerText));
+      recalcAll();
+    };
+
+    saleBox.append(saleLbl, saleVal);
+
+    tbl.appendChild(tbody);
+        card.append(h2, saleBox, tbl);
+    container.appendChild(card);
+  });
+ if (!state.calcRecel.overrides) state.calcRecel.overrides = {};
+  var globBody = document.querySelector("#tbl-recel-global tbody");
+  var calcBody = document.querySelector("#tbl-calc-recel tbody");
+  var contactSel = document.getElementById("calc-recel-contact");
+  var membreSel = document.getElementById("calc-recel-membre");
+
+  if (contactSel.options.length === 0) {
+    FACTIONS_BDD.forEach(function(f) {
+      var o = document.createElement("option");
+      o.value = f;
+      o.textContent = f;
+      if (f === state.calcRecel.contact) o.selected = true;
+      contactSel.appendChild(o);
+    });
+  }
+
+  var prevMembre = membreSel.value;
+  membreSel.innerHTML = "";
+  state.membres.forEach(function(m) {
+    if (m.nom && m.nom !== "?") {
+      var om = document.createElement("option");
+      om.value = m.nom;
+      om.textContent = m.nom;
+      membreSel.appendChild(om);
+    }
+  });
+  if (prevMembre) membreSel.value = prevMembre;
+
+  state.calcRecel.contact = contactSel.value;
+  state.calcRecel.fonds = document.getElementById("calc-recel-fonds").value;
+  var globalSale = (state.calcRecel.fonds === "Argent sale");
+  var isNemesisAchat = (state.calcRecel.contact === "NEMESIS");
+
+  var btnEnc = document.getElementById("btn-encaisser-recel");
+  if (btnEnc) {
+    btnEnc.textContent = isNemesisAchat ? "Débiter (NEMESIS)" : "Encaisser";
+    btnEnc.style.background = isNemesisAchat ? "#b91c1c" : "#1d4ed8";
+    btnEnc.style.borderColor = isNemesisAchat ? "#ef4444" : "#3b82f6";
+  }
+
+  var baseFIdx = FACTIONS_BDD.indexOf(state.calcRecel.contact) * 2;
+  globBody.innerHTML = "";
+  calcBody.innerHTML = "";
+  var calcPoids = 0, calcPrixPropre = 0, calcPrixSale = 0, grandTotalPoidsGlobal = 0;
+
+  state.bdd.forEach(function(b, bi) {
+    // Masquer "Argent sale" uniquement dans ces 2 tableaux
+    if (b.nom.toLowerCase() === "argent sale") return;
+
+    var totQ = 0;
+    state.coffres.forEach(function(c) { totQ += (c.items[b.nom] || 0); });
+    var totP = +(totQ * b.poids).toFixed(2);
+    grandTotalPoidsGlobal += totP;
+
+    var trG = document.createElement("tr");
+    trG.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(234,88,12,0.08)";
+    var displayPoids = showPoidsGlobal ? "table-cell" : "none";
+    trG.innerHTML =
+      "<td style='border-color:#9a3412;padding:4px 6px;'>" + b.nom + "</td>" +
+      "<td class='center' style='border-color:#9a3412;padding:4px 6px;font-weight:" + (totQ > 0 ? "bold" : "normal") + ";color:" + (totQ > 0 ? "#fff" : "rgba(255,255,255,0.45)") + ";'>" + totQ + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;color:#fed7aa;'>" + b.poids + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;color:#fed7aa;'>" + totP + "</td>";
+    globBody.appendChild(trG);
+
+    var overridden = !!state.calcRecel.overrides[b.nom];
+    var ligneIsSale = globalSale ? !overridden : overridden;
+    var qVente = state.calcRecel.qtes[b.nom] || 0;
+    var prixU = b.prix[baseFIdx + (ligneIsSale ? 1 : 0)] || 0;
+    var sub = qVente * prixU;
+    calcPoids += qVente * b.poids;
+
+       if (ligneIsSale) calcPrixSale += sub;
+    else calcPrixPropre += sub;
+
+    var trC = document.createElement("tr");
+    trC.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(37,99,235,0.12)";
+    var displayDetails = showDetailsCalc ? "table-cell" : "none";
+
+    var tdCNom = document.createElement("td");
+    tdCNom.style.borderColor = "#1e40af";
+    tdCNom.style.padding = "4px 6px";
+    tdCNom.textContent = b.nom;
+
+    // Pastille cliquable Propre (Vert) / Sale (Rouge)
+    var tdDot = document.createElement("td");
+    tdDot.className = "center";
+    tdDot.style.borderColor = "#1e40af";
+    tdDot.style.padding = "4px";
+    var dot = document.createElement("span");
+    dot.style.display = "inline-block";
+    dot.style.width = "13px";
+    dot.style.height = "13px";
+    dot.style.borderRadius = "50%";
+    dot.style.cursor = "pointer";
+    dot.style.verticalAlign = "middle";
+    dot.style.border = overridden ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.35)";
+    dot.style.backgroundColor = ligneIsSale ? "#ef4444" : "#10b981";
+    dot.title = ligneIsSale ? "Argent sale (cliquer pour basculer en propre)" : "Argent propre (cliquer pour basculer en sale)";
+    dot.onclick = function() { toggleCalcOverride(b.nom); };
+    tdDot.appendChild(dot);
+
+    var tdCQ = document.createElement("td");
+    tdCQ.className = "center";
+    tdCQ.contentEditable = "true";
+    tdCQ.style.borderColor = "#1e40af";
+    tdCQ.style.padding = "4px 6px";
+    tdCQ.style.fontWeight = qVente > 0 ? "bold" : "normal";
+    tdCQ.style.color = qVente > 0 ? "#fff" : "rgba(255,255,255,0.45)";
+    tdCQ.textContent = qVente;
+    tdCQ.onblur = function() { state.calcRecel.qtes[b.nom] = parseNum(this.innerText); recalcAll(); };
+
+    var tdCP = document.createElement("td");
+    tdCP.className = "num col-details-calc";
+    tdCP.style.display = displayDetails;
+    tdCP.style.borderColor = "#1e40af";
+    tdCP.style.padding = "4px 6px";
+    tdCP.style.color = "#bfdbfe";
+    tdCP.textContent = b.poids;
+
+    var tdCPU = document.createElement("td");
+    tdCPU.className = "num col-details-calc";
+    tdCPU.style.display = displayDetails;
+    tdCPU.style.borderColor = "#1e40af";
+    tdCPU.style.padding = "4px 6px";
+    tdCPU.style.color = "#bfdbfe";
+    tdCPU.textContent = fmt(prixU);
+
+    var tdCSub = document.createElement("td");
+    tdCSub.className = "num";
+    tdCSub.style.borderColor = "#1e40af";
+    tdCSub.style.padding = "4px 6px";
+    tdCSub.style.fontWeight = sub > 0 ? "bold" : "normal";
+    tdCSub.style.color = isNemesisAchat ? "#f87171" : (ligneIsSale ? "#facc15" : "#4ade80");
+    tdCSub.textContent = (isNemesisAchat && sub > 0 ? "-" : "") + fmt(sub) + " $";
+
+    trC.append(tdCNom, tdDot, tdCQ, tdCP, tdCPU, tdCSub);
+    calcBody.appendChild(trC);
+  });
+
+  var spanTotGlob = document.getElementById("recel-global-poids-tot");
+  if (spanTotGlob) spanTotGlob.textContent = "(" + grandTotalPoidsGlobal.toFixed(2) + " kg)";
+
+  var totArgentSale = 0;
+  state.coffres.forEach(function(c) { totArgentSale += (c.items["Argent sale"] || 0); });
+  var spanSaleGlob = document.getElementById("recel-global-argent-sale");
+  if (spanSaleGlob) spanSaleGlob.textContent = fmt(totArgentSale) + " $";
+
+ var prixPropreEl = document.getElementById("calc-recel-prix-propre");
+var prixSaleEl = document.getElementById("calc-recel-prix-sale");
+document.getElementById("calc-recel-poids").value = calcPoids.toFixed(2) + " kg";
+if (prixPropreEl) {
+  prixPropreEl.value = (isNemesisAchat && calcPrixPropre > 0 ? "-" : "") + fmt(calcPrixPropre) + " $";
+  prixPropreEl.style.color = isNemesisAchat ? "#f87171" : "#4ade80";
+}
+if (prixSaleEl) {
+  prixSaleEl.value = (isNemesisAchat && calcPrixSale > 0 ? "-" : "") + fmt(calcPrixSale) + " $";
+  prixSaleEl.style.color = isNemesisAchat ? "#f87171" : "#facc15";
+}
+}
+    
+if (!state.calcRecel.overrides) state.calcRecel.overrides = {};
+  var globBody = document.querySelector("#tbl-recel-global tbody");
+  var calcBody = document.querySelector("#tbl-calc-recel tbody");
+  var contactSel = document.getElementById("calc-recel-contact");
+  var membreSel = document.getElementById("calc-recel-membre");
+
+  if (contactSel.options.length === 0) {
+    FACTIONS_BDD.forEach(function(f) {
+      var o = document.createElement("option");
+      o.value = f;
+      o.textContent = f;
+      if (f === state.calcRecel.contact) o.selected = true;
+      contactSel.appendChild(o);
+    });
+  }
+
+  var prevMembre = membreSel.value;
+  membreSel.innerHTML = "";
+  state.membres.forEach(function(m) {
+    if (m.nom && m.nom !== "?") {
+      var om = document.createElement("option");
+      om.value = m.nom;
+      om.textContent = m.nom;
+      membreSel.appendChild(om);
+    }
+  });
+  if (prevMembre) membreSel.value = prevMembre;
+
+
+  state.calcRecel.contact = contactSel.value;
+  state.calcRecel.fonds = document.getElementById("calc-recel-fonds").value;
+
+  var fIdx = FACTIONS_BDD.indexOf(state.calcRecel.contact) * 2 + (state.calcRecel.fonds === "Argent sale" ? 1 : 0);
+
+  globBody.innerHTML = "";
+  calcBody.innerHTML = "";
+    var calcPoids = 0, calcPrixPropre = 0, calcPrixSale = 0, grandTotalPoidsGlobal = 0;
+
+
+  state.bdd.forEach(function(b, bi) {
+    var totQ = 0;
+    state.coffres.forEach(function(c) { totQ += (c.items[b.nom] || 0); });
+    var totP = +(totQ * b.poids).toFixed(2);
+    grandTotalPoidsGlobal += totP;
+
+    var trG = document.createElement("tr");
+    trG.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(234,88,12,0.08)";
+    var displayPoids = showPoidsGlobal ? "table-cell" : "none";
+         trG.innerHTML =
+      "<td style='border-color:#9a3412;padding:4px 6px;'>" + b.nom + "</td>" +
+      "<td class='center' style='border-color:#9a3412;padding:4px 6px;font-weight:" + (totQ > 0 ? "bold" : "normal") + ";color:" + (totQ > 0 ? "#fff" : "rgba(255,255,255,0.45)") + ";'>" + totQ + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;color:#fed7aa;'>" + b.poids + "</td>" +
+      "<td class='num col-poids-global' style='display:" + displayPoids + ";border-color:#9a3412;padding:4px 6px;color:#fed7aa;'>" + totP + "</td>";
+    globBody.appendChild(trG);
+
+
+    var qVente = state.calcRecel.qtes[b.nom] || 0;
+    var prixU = b.prix[fIdx] || 0;
+    var sub = qVente * prixU;
+    calcPoids += qVente * b.poids;
+    var overridden = !!(state.calcRecel.overrides && state.calcRecel.overrides[b.nom]);
+    var ligneIsSale = (state.calcRecel.fonds === "Argent sale") ? !overridden : overridden;
+
+   if (ligneIsSale) calcPrixSale += sub;
+else calcPrixPropre += sub;
+
+        var trC = document.createElement("tr");
+    trC.style.background = bi % 2 === 0 ? "rgba(0,0,0,0.22)" : "rgba(37,99,235,0.12)";
+    var displayDetails = showDetailsCalc ? "table-cell" : "none";
+
+    var tdCNom = document.createElement("td");
+    tdCNom.style.borderColor = "#1e40af";
+    tdCNom.style.padding = "4px 6px";
+    tdCNom.textContent = b.nom;
+
+    var tdCQ = document.createElement("td");
+    tdCQ.className = "center";
+    tdCQ.contentEditable = "true";
+    tdCQ.style.borderColor = "#1e40af";
+    tdCQ.style.padding = "4px 6px";
+    tdCQ.style.fontWeight = qVente > 0 ? "bold" : "normal";
+    tdCQ.style.color = qVente > 0 ? "#fff" : "rgba(255,255,255,0.45)";
+    tdCQ.textContent = qVente;
+    tdCQ.onblur = function() { state.calcRecel.qtes[b.nom] = parseNum(this.innerText); recalcAll(); };
+
+    var tdCP = document.createElement("td");
+    tdCP.className = "num col-details-calc";
+    tdCP.style.display = displayDetails;
+    tdCP.style.borderColor = "#1e40af";
+    tdCP.style.padding = "4px 6px";
+    tdCP.style.color = "#bfdbfe";
+    tdCP.textContent = b.poids;
+
+    var tdCPU = document.createElement("td");
+    tdCPU.className = "num col-details-calc";
+    tdCPU.style.display = displayDetails;
+    tdCPU.style.borderColor = "#1e40af";
+    tdCPU.style.padding = "4px 6px";
+    tdCPU.style.color = "#bfdbfe";
+    tdCPU.textContent = fmt(prixU);
+
+    var tdCSub = document.createElement("td");
+    tdCSub.className = "num green";
+    tdCSub.style.borderColor = "#1e40af";
+    tdCSub.style.padding = "4px 6px";
+    tdCSub.style.fontWeight = sub > 0 ? "bold" : "normal";
+    tdCSub.textContent = fmt(sub) + " $";
+
+    trC.append(tdCNom, tdCQ, tdCP, tdCPU, tdCSub);
+    calcBody.appendChild(trC);
+  });
+
+  var spanTotGlob = document.getElementById("recel-global-poids-tot");
+  if (spanTotGlob) spanTotGlob.textContent = "(" + grandTotalPoidsGlobal.toFixed(2) + " kg)";
+  var totArgentSale = 0;
+  state.coffres.forEach(function(c) { totArgentSale += (c.items["Argent sale"] || 0); });
+  var spanSaleGlob = document.getElementById("recel-global-argent-sale");
+  if (spanSaleGlob) spanSaleGlob.textContent = fmt(totArgentSale) + " $";
+
+
+  var prixPropreEl = document.getElementById("calc-recel-prix-propre");
+  var prixSaleEl = document.getElementById("calc-recel-prix-sale");
+  var isNemesisAchat = (document.getElementById("calc-recel-contact").value === "NEMESIS");
+  document.getElementById("calc-recel-poids").value = calcPoids.toFixed(2) + " kg";
+  if (prixPropreEl) {
+    prixPropreEl.value = (isNemesisAchat && calcPrixPropre > 0 ? "-" : "") + fmt(calcPrixPropre) + " $";
+    prixPropreEl.style.color = isNemesisAchat ? "#f87171" : "#4ade80";
+  }
+  if (prixSaleEl) {
+    prixSaleEl.value = (isNemesisAchat && calcPrixSale > 0 ? "-" : "") + fmt(calcPrixSale) + " $";
+    prixSaleEl.style.color = isNemesisAchat ? "#f87171" : "#facc15";
+  }
+
+
+
+
+
+function addArmeRow() {
+  state.armesInv.push({ cat: "Armes", nom: "Nouvelle Arme", qg: 0, a1: 0, a2: 0, a3: 0, a4: 0, focus: 0, fourn: "Vagos", prix: 0 });
+  recalcAll();
+}
+
+function addCalcArmeRow() {
+  state.calcArmes.push({ nom: "Nouvel Item", qte: 1, prix: 0 });
+  recalcAll();
+}
+
+function renderArmes() {
+  var invBody = document.querySelector("#tbl-armes-inv tbody");
+  var prevBody = document.querySelector("#tbl-prev-armes tbody");
+  invBody.innerHTML = "";
+  prevBody.innerHTML = "";
+  var totStock = 0, totFocus = 0, totManq = 0, totBesoin = 0, totCible = 0;
+
+  state.armesInv.forEach(function(a, i) {
+    var tot = (a.qg || 0) + (a.a1 || 0) + (a.a2 || 0) + (a.a3 || 0) + (a.a4 || 0);
+    var manq = Math.max(0, a.focus - tot);
+    var besoin = manq * a.prix;
+    var cible = a.focus * a.prix;
+    totStock += tot; totFocus += a.focus; totManq += manq; totBesoin += besoin; totCible += cible;
+
+    var trInv = document.createElement("tr");
+    ["cat", "nom"].forEach(function(f) {
+      var td = document.createElement("td"); td.contentEditable = "true"; td.textContent = a[f];
+      td.onblur = function() { state.armesInv[i][f] = this.innerText; recalcAll(); };
+      trInv.appendChild(td);
+    });
+    var tdTot = document.createElement("td"); tdTot.className = "num"; tdTot.innerHTML = "<strong>" + tot + "</strong>";
+    trInv.appendChild(tdTot);
+
+    ["qg", "a1", "a2", "a3", "a4"].forEach(function(f) {
+      var td = document.createElement("td"); td.className = "num"; td.contentEditable = "true"; td.textContent = a[f];
+      td.onblur = function() { state.armesInv[i][f] = parseNum(this.innerText); recalcAll(); };
+      trInv.appendChild(td);
+    });
+    var tdDel = document.createElement("td"); tdDel.className = "center";
+    var btn = document.createElement("button"); btn.className = "btn-del"; btn.textContent = "✕";
+    btn.onclick = function() { state.armesInv.splice(i, 1); recalcAll(); };
+    tdDel.appendChild(btn); trInv.appendChild(tdDel);
+    invBody.appendChild(trInv);
+
+    var trPrev = document.createElement("tr");
+    var tdPNom = document.createElement("td"); tdPNom.textContent = a.nom;
+    var tdPStk = document.createElement("td"); tdPStk.className = "num"; tdPStk.textContent = tot;
+    var tdPFoc = document.createElement("td"); tdPFoc.className = "num"; tdPFoc.contentEditable = "true"; tdPFoc.textContent = a.focus;
+    tdPFoc.onblur = function() { state.armesInv[i].focus = parseNum(this.innerText); recalcAll(); };
+    var tdPManq = document.createElement("td"); tdPManq.className = "num " + (manq > 0 ? "red" : "green"); tdPManq.textContent = manq;
+    var tdPFourn = document.createElement("td"); tdPFourn.contentEditable = "true"; tdPFourn.textContent = a.fourn;
+    tdPFourn.onblur = function() { state.armesInv[i].fourn = this.innerText; saveAll(); };
+    var tdPPrix = document.createElement("td"); tdPPrix.className = "num"; tdPPrix.contentEditable = "true"; tdPPrix.textContent = fmt(a.prix);
+    tdPPrix.onblur = function() { state.armesInv[i].prix = parseNum(this.innerText); recalcAll(); };
+    var tdPBes = document.createElement("td"); tdPBes.className = "num"; tdPBes.textContent = fmt(besoin) + " $";
+    var tdPCib = document.createElement("td"); tdPCib.className = "num"; tdPCib.textContent = fmt(cible) + " $";
+    trPrev.append(tdPNom, tdPStk, tdPFoc, tdPManq, tdPFourn, tdPPrix, tdPBes, tdPCib);
+    prevBody.appendChild(trPrev);
+  });
+
+  var trTot = document.createElement("tr");
+  trTot.style.fontWeight = "bold"; trTot.style.background = "var(--panel-alt)";
+  trTot.innerHTML = "<td>TOTAL</td><td class='num'>" + totStock + "</td><td class='num'>" + totFocus + "</td><td class='num'>" + totManq + "</td><td>-</td><td>-</td><td class='num red'>" + fmt(totBesoin) + " $</td><td class='num'>" + fmt(totCible) + " $</td>";
+  prevBody.appendChild(trTot);
+
+  var calcBody = document.querySelector("#tbl-calc-armes tbody");
+  calcBody.innerHTML = "";
+  var totalCalcArme = 0;
+  state.calcArmes.forEach(function(c, i) {
+    var sub = c.qte * c.prix;
+    totalCalcArme += sub;
+    var trC = document.createElement("tr");
+    var tdN = document.createElement("td"); tdN.contentEditable = "true"; tdN.textContent = c.nom;
+    tdN.onblur = function() { state.calcArmes[i].nom = this.innerText; saveAll(); };
+    var tdQ = document.createElement("td"); tdQ.className = "num"; tdQ.contentEditable = "true"; tdQ.textContent = c.qte;
+    tdQ.onblur = function() { state.calcArmes[i].qte = parseNum(this.innerText); recalcAll(); };
+    var tdP = document.createElement("td"); tdP.className = "num"; tdP.contentEditable = "true"; tdP.textContent = fmt(c.prix);
+    tdP.onblur = function() { state.calcArmes[i].prix = parseNum(this.innerText); recalcAll(); };
+    var tdS = document.createElement("td"); tdS.className = "num"; tdS.textContent = fmt(sub) + " $";
+    var tdD = document.createElement("td"); tdD.className = "center";
+    var bD = document.createElement("button"); bD.className = "btn-del"; bD.textContent = "✕";
+
+bD.onclick = function() { state.calcArmes.splice(i, 1); recalcAll(); };
+tdD.appendChild(bD);
+trC.append(tdN, tdQ, tdP, tdS, tdD);
+calcBody.appendChild(trC);
+});
+document.getElementById("calc-arme-total").value = fmt(totalCalcArme) + " $";
+return { totCible: totCible, totBesoin: totBesoin };
+}
+function addVehicule() {
+  state.vehicules.push({ nom: "Nouveau", proprio: "", etat: "Opérationnel", plaques: "", lieu: "" });
+  renderVehicules();
+  saveAll();
+}
+
+function addOpRow() {
+  state.op.rows.push({ veh: "", etat: "Opérationnel", cond: "", a0: "", p1: "", a1: "", p2: "", a2: "" });
+  renderVehicules();
+  saveAll();
+}
+
+function addBudgetVehRow() {
+  state.budgetVeh.push({ nom: "Nouveau", acquis: false, prix: 0, x2: false });
+  recalcAll();
+}
+
+function renderVehicules() {
+  var vBody = document.querySelector("#tbl-vehicules tbody");
+  vBody.innerHTML = "";
+  state.vehicules.forEach(function(v, i) {
+    var tr = document.createElement("tr");
+    ["nom", "proprio", "etat", "plaques", "lieu"].forEach(function(f) {
+      var td = document.createElement("td");
+      td.contentEditable = "true";
+      td.textContent = v[f] || "";
+      td.onblur = function() { state.vehicules[i][f] = this.innerText; saveAll(); };
+      tr.appendChild(td);
+    });
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.vehicules.splice(i, 1); renderVehicules(); saveAll(); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+    vBody.appendChild(tr);
+  });
+
+  document.getElementById("op-nom").value = state.op.nom;
+  document.getElementById("op-radio").value = state.op.radio;
+  document.getElementById("op-radio2").value = state.op.radio2;
+  document.getElementById("op-heure").value = state.op.heure;
+
+  var opBody = document.querySelector("#tbl-op tbody");
+  opBody.innerHTML = "";
+  state.op.rows.forEach(function(r, i) {
+    var tr = document.createElement("tr");
+    ["veh", "etat", "cond", "a0", "p1", "a1", "p2", "a2"].forEach(function(f) {
+      var td = document.createElement("td");
+      td.contentEditable = "true";
+      td.textContent = r[f] || "";
+      td.onblur = function() { state.op.rows[i][f] = this.innerText; saveAll(); };
+      tr.appendChild(td);
+    });
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.op.rows.splice(i, 1); renderVehicules(); saveAll(); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+    opBody.appendChild(tr);
+  });
+
+  var bBody = document.querySelector("#tbl-budget-veh tbody");
+  bBody.innerHTML = "";
+  var totalBudget = 0, acquisBudget = 0, countAcquis = 0;
+  state.budgetVeh.forEach(function(b, i) {
+    var mult = b.x2 ? 2 : 1;
+    var ligneTot = b.prix * mult;
+    totalBudget += ligneTot;
+    if (b.acquis) { acquisBudget += ligneTot; countAcquis++; }
+
+    var tr = document.createElement("tr");
+    var tdNom = document.createElement("td");
+    tdNom.contentEditable = "true";
+    tdNom.textContent = b.nom;
+    tdNom.onblur = function() { state.budgetVeh[i].nom = this.innerText; saveAll(); };
+
+    var tdAcq = document.createElement("td");
+    tdAcq.className = "center";
+    var chkAcq = document.createElement("input");
+    chkAcq.type = "checkbox";
+    chkAcq.checked = !!b.acquis;
+    chkAcq.onchange = function() { state.budgetVeh[i].acquis = this.checked; recalcAll(); };
+    tdAcq.appendChild(chkAcq);
+
+    var tdPrix = document.createElement("td");
+    tdPrix.className = "num";
+    tdPrix.contentEditable = "true";
+    tdPrix.textContent = fmt(b.prix);
+    tdPrix.onblur = function() { state.budgetVeh[i].prix = parseNum(this.innerText); recalcAll(); };
+
+    var tdX2 = document.createElement("td");
+    tdX2.className = "center";
+    var chkX2 = document.createElement("input");
+    chkX2.type = "checkbox";
+    chkX2.checked = !!b.x2;
+    chkX2.onchange = function() { state.budgetVeh[i].x2 = this.checked; recalcAll(); };
+    tdX2.appendChild(chkX2);
+
+    var tdTot = document.createElement("td");
+    tdTot.className = "num";
+    tdTot.textContent = fmt(ligneTot) + " $";
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.budgetVeh.splice(i, 1); recalcAll(); };
+    tdDel.appendChild(btn);
+
+    tr.append(tdNom, tdAcq, tdPrix, tdX2, tdTot, tdDel);
+    bBody.appendChild(tr);
+  });
+
+  document.getElementById("kpi-veh-acquis").innerText = countAcquis + " / " + state.budgetVeh.length;
+  document.getElementById("kpi-veh-total").innerText = fmt(totalBudget) + " $";
+  document.getElementById("kpi-veh-budget-acquis").innerText = fmt(acquisBudget) + " $";
+  document.getElementById("kpi-veh-manquant").innerText = fmt(totalBudget - acquisBudget) + " $";
+  return { totalBudget: totalBudget, acquisBudget: acquisBudget };
+}
+
+function addContact() {
+  state.contacts.unshift({ faction: "Nouveau", nom: "Nom", num: "555-0000", note: "" });
+  renderAnnuaire();
+  saveAll();
+}
+
+function renderAnnuaire() {
+  var filter = document.getElementById("filter-faction").value;
+  var search = document.getElementById("search-contact").value.toLowerCase();
+  var sel = document.getElementById("filter-faction");
+  if (sel.options.length <= 1) {
+    var seen = {};
+    state.contacts.forEach(function(c) {
+      if (!seen[c.faction]) {
+        seen[c.faction] = true;
+        var o = document.createElement("option");
+        o.value = c.faction;
+        o.textContent = c.faction;
+        sel.appendChild(o);
+      }
+    });
+  }
+
+  var tbody = document.querySelector("#tbl-annuaire tbody");
+  tbody.innerHTML = "";
+  state.contacts.forEach(function(c, i) {
+    if (filter !== "ALL" && c.faction !== filter) return;
+    if (search && c.nom.toLowerCase().indexOf(search) === -1 && c.num.indexOf(search) === -1 && c.note.toLowerCase().indexOf(search) === -1) return;
+
+    var tr = document.createElement("tr");
+    ["faction", "nom", "num", "note"].forEach(function(f) {
+      var td = document.createElement("td");
+      td.contentEditable = "true";
+      td.textContent = c[f];
+      td.onblur = function() { state.contacts[i][f] = this.innerText; saveAll(); };
+      tr.appendChild(td);
+    });
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.contacts.splice(i, 1); renderAnnuaire(); saveAll(); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+    tbody.appendChild(tr);
+  });
+}
+
+function addTresoRow() {
+  var now = new Date().toISOString().replace("T", " ").substring(0, 19);
+  state.treso.unshift({ date: now, membre: "Jago Thorne", motif: "Opération", propre: 0, sale: 0 });
+  recalcAll();
+}
+
+function renderTreso(vehData, armeData, totalBanque) {
+  var tBody = document.querySelector("#tbl-treso tbody");
+  tBody.innerHTML = "";
+  state.treso.forEach(function(t, i) {
+    var tr = document.createElement("tr");
+    ["date", "membre", "motif"].forEach(function(f) {
+      var td = document.createElement("td");
+      td.contentEditable = "true";
+      td.textContent = t[f];
+      td.onblur = function() { state.treso[i][f] = this.innerText; saveAll(); };
+      tr.appendChild(td);
+    });
+
+    var tdP = document.createElement("td");
+    tdP.className = "num " + (t.propre < 0 ? "red" : (t.propre > 0 ? "green" : ""));
+    tdP.contentEditable = "true";
+    tdP.textContent = fmt(t.propre);
+    tdP.onblur = function() { state.treso[i].propre = parseNum(this.innerText); saveAll(); };
+
+    var tdS = document.createElement("td");
+    tdS.className = "num " + (t.sale < 0 ? "red" : (t.sale > 0 ? "yellow" : ""));
+    tdS.contentEditable = "true";
+    tdS.textContent = fmt(t.sale);
+    tdS.onblur = function() { state.treso[i].sale = parseNum(this.innerText); saveAll(); };
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.treso.splice(i, 1); recalcAll(); };
+    tdDel.appendChild(btn);
+
+    tr.append(tdP, tdS, tdDel);
+    tBody.appendChild(tr);
+  });
+
+  var armeAcquis = Math.max(0, armeData.totCible - armeData.totBesoin);
+  var objs = [
+    { nom: "Caisse Noire", cible: state.cibleCaisseNoire, acquis: totalBanque, editable: true },
+    { nom: "Véhicules", cible: vehData.totalBudget, acquis: vehData.acquisBudget, editable: false },
+    { nom: "Armement", cible: armeData.totCible, acquis: armeAcquis, editable: false }
+  ];
+  var globCible = objs[0].cible + objs[1].cible + objs[2].cible;
+  var globAcquis = objs[0].acquis + objs[1].acquis + objs[2].acquis;
+  objs.push({ nom: "NEMESIS (GLOBAL)", cible: globCible, acquis: globAcquis, editable: false, bold: true });
+
+  var oBody = document.querySelector("#tbl-objectifs tbody");
+  oBody.innerHTML = "";
+  objs.forEach(function(o) {
+    var reste = Math.max(0, o.cible - o.acquis);
+    var pct = o.cible > 0 ? Math.min(100, (o.acquis / o.cible) * 100) : 0;
+    var phase = Math.floor(pct / 10);
+    var tr = document.createElement("tr");
+    if (o.bold) { tr.style.fontWeight = "bold"; tr.style.background = "var(--panel-alt)"; }
+
+    var tdNom = document.createElement("td"); tdNom.textContent = o.nom;
+    var tdCible = document.createElement("td"); tdCible.className = "num"; tdCible.textContent = fmt(o.cible) + " $";
+    if (o.editable) {
+      tdCible.contentEditable = "true";
+      tdCible.onblur = function() { state.cibleCaisseNoire = parseNum(this.innerText); recalcAll(); };
+    }
+    var tdAcq = document.createElement("td"); tdAcq.className = "num green"; tdAcq.textContent = fmt(o.acquis) + " $";
+    var tdReste = document.createElement("td"); tdReste.className = "num red"; tdReste.textContent = fmt(reste) + " $";
+    var tdPct = document.createElement("td"); tdPct.className = "num"; tdPct.textContent = pct.toFixed(1) + " %";
+var tdPhase = document.createElement("td");
+    tdPhase.className = "center";
+    tdPhase.textContent = "Phase " + phase + " / 10";
+
+    var tdBar = document.createElement("td");
+    var bar = document.createElement("div");
+    bar.className = "progress-bar";
+    var fill = document.createElement("div");
+    fill.className = "progress-fill";
+    fill.style.width = pct + "%";
+    bar.appendChild(fill);
+    tdBar.appendChild(bar);
+
+    tr.append(tdNom, tdCible, tdAcq, tdReste, tdPct, tdPhase, tdBar);
+    oBody.appendChild(tr);
+    if (o.bold) {
+      document.getElementById("kpi-phase").innerText = "Phase " + phase + " / 10";
+    }
+  });
+ var jaugeBox = document.getElementById("nemesis-jauges");
+  if (jaugeBox) {
+    jaugeBox.innerHTML = "";
+    jaugeBox.style.gridTemplateColumns = "repeat(3, 1fr)";
+    var ordered = [objs[3], objs[0], objs[1], objs[2]];
+    ordered.forEach(function(o) {
+      var pct = o.cible > 0 ? Math.min(100, (o.acquis / o.cible) * 100) : 0;
+      var phase = Math.floor(pct / 10);
+      var row = document.createElement("div");
+      row.style.display = "flex";
+      row.style.alignItems = "center";
+      row.style.justifyContent = "space-between";
+      row.style.gap = "16px";
+      row.style.background = "var(--panel-alt)";
+      row.style.padding = "10px 14px";
+      row.style.borderRadius = "6px";
+      row.style.border = o.bold ? "1px solid var(--accent)" : "1px solid var(--border)";
+      if (o.bold) {
+        row.style.gridColumn = "1 / -1";
+      }
+      row.innerHTML =
+        '<div style="min-width:190px;font-weight:600;">' +
+          '<span>' + o.nom + '</span> ' +
+          '<span style="color:var(--accent);margin-left:6px;">Phase ' + phase + '</span>' +
+        '</div>' +
+        '<div style="flex:1;display:flex;align-items:center;gap:12px;">' +
+          '<div class="progress-bar" style="flex:1;height:12px;"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+          '<span style="min-width:48px;text-align:right;font-weight:bold;">' + pct.toFixed(0) + '%</span>' +
+        '</div>';
+      jaugeBox.appendChild(row);
+    });
+    }
+
+}
+
+function addBddItem() {
+  state.bdd.push({ nom: "Nouvel Item", poids: 0.1, prix: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] });
+  recalcAll();
+}
+
+function renderBdd() {
+  var tbody = document.querySelector("#tbl-bdd tbody");
+  tbody.innerHTML = "";
+  state.bdd.forEach(function(b, i) {
+    var tr = document.createElement("tr");
+
+    var tdNom = document.createElement("td");
+    tdNom.contentEditable = "true";
+    tdNom.textContent = b.nom;
+    tdNom.onblur = function() { state.bdd[i].nom = this.innerText; recalcAll(); };
+
+    var tdPoids = document.createElement("td");
+    tdPoids.className = "num";
+    tdPoids.contentEditable = "true";
+    tdPoids.textContent = b.poids;
+    tdPoids.onblur = function() { state.bdd[i].poids = parseNum(this.innerText); recalcAll(); };
+
+    tr.append(tdNom, tdPoids);
+    b.prix.forEach(function(p, pi) {
+      var td = document.createElement("td");
+      td.className = "num";
+      td.contentEditable = "true";
+      td.textContent = p;
+      td.onblur = function() { state.bdd[i].prix[pi] = parseNum(this.innerText); recalcAll(); };
+      tr.appendChild(td);
+    });
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { state.bdd.splice(i, 1); recalcAll(); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+
+    tbody.appendChild(tr);
+  });
+}
+
+function recalcAll() {
+  renderMembres();
+  renderCoffres();
+  var armeData = renderArmes();
+  var vehData = renderVehicules();
+  renderAnnuaire();
+  renderBdd();
+
+  var totalBanque = 0, totalSale = 0, totalPoids = 0;
+  state.membres.forEach(function(m) { totalBanque += (m.banque || 0); });
+  state.coffres.forEach(function(c) {
+    totalSale += (c.items["Argent sale"] || 0);
+    state.bdd.forEach(function(b) { totalPoids += (c.items[b.nom] || 0) * b.poids; });
+  });
+
+  document.getElementById("kpi-banque").innerText = fmt(totalBanque) + " $";
+  document.getElementById("kpi-sale").innerText = fmt(totalSale) + " $";
+  document.getElementById("kpi-poids").innerText = totalPoids.toFixed(2) + " kg";
+
+  renderTreso(vehData, armeData, totalBanque);
+  saveAll();
+}
+
+function styleTypeOpSelect() {
+  var sel = document.getElementById("tx-type");
+  var val = sel.value;
+  sel.style.color = "#ffffff";
+  sel.style.fontWeight = "bold";
+  sel.style.textAlign = "center";
+  sel.style.textAlignLast = "center";
+  sel.style.cursor = "pointer";
+
+  if (val === "TRANSACTION") {
+    sel.style.backgroundColor = "#1e3a8a";
+    sel.style.borderColor = "#3b82f6";
+  } else if (val === "VIREMENT") {
+    sel.style.backgroundColor = "#065f46";
+    sel.style.borderColor = "#10b981";
+  } else if (val === "AMENDE") {
+    sel.style.backgroundColor = "#9a3412";
+    sel.style.borderColor = "#f59e0b";
+  }
+}
+
+function styleFondsSelect() {
+  var typeOp = document.getElementById("tx-type").value;
+  var r15 = document.getElementById("tx-r15");
+
+  if (typeOp === "TRANSACTION") {
+    r15.style.color = "#ffffff";
+    r15.style.fontWeight = "bold";
+    r15.style.textAlign = "center";
+    r15.style.textAlignLast = "center";
+    r15.style.cursor = "pointer";
+
+    if (r15.value === "Argent propre") {
+      r15.style.backgroundColor = "#065f46";
+      r15.style.borderColor = "#10b981";
+    } else if (r15.value === "Argent sale") {
+      r15.style.backgroundColor = "#7f1d1d";
+      r15.style.borderColor = "#e11d48";
+    }
+  } else {
+    r15.style.backgroundColor = "var(--bg)";
+    r15.style.color = "var(--text)";
+    r15.style.borderColor = "var(--border)";
+    r15.style.fontWeight = "normal";
+    r15.style.textAlign = "left";
+    r15.style.textAlignLast = "left";
+  }
+}
+
+function onTypeOpChange(keepValue) {
+  var typeOp = document.getElementById("tx-type").value;
+  var r15 = document.getElementById("tx-r15");
+  var lbl = document.getElementById("lbl-r15");
+  var prev = r15.value;
+  r15.innerHTML = "";
+
+  styleTypeOpSelect();
+
+  if (typeOp === "TRANSACTION") {
+    lbl.textContent = "Fonds";
+    r15.disabled = false;
+    ["Argent propre", "Argent sale"].forEach(function(f) {
+      var o = document.createElement("option");
+      o.value = f;
+      o.textContent = f;
+      r15.appendChild(o);
+    });
+    if (keepValue && (prev === "Argent propre" || prev === "Argent sale")) r15.value = prev;
+    else r15.value = "Argent propre";
+  } else if (typeOp === "VIREMENT") {
+    lbl.textContent = "Bénéficiaire";
+    r15.disabled = false;
+    state.membres.forEach(function(m) {
+      if (m.nom && m.nom !== "?") {
+        var o = document.createElement("option");
+        o.value = m.nom;
+        o.textContent = m.nom;
+        r15.appendChild(o);
+      }
+    });
+    if (keepValue && prev) r15.value = prev;
+  } else {
+    lbl.textContent = "Fonds / Bénéficiaire";
+    r15.disabled = true;
+  }
+
+  styleFondsSelect();
+}
+
+  var armVis = document.getElementById("nemesis-armes-visuel");
+  if (armVis) {
+    armVis.innerHTML = "";
+    var imgFiles = {
+      "AK47": "AK47",
+      "AK-U": "AKU",
+      "PL": "pl",
+      "UZI": "uzi",
+      "FAP": "fap"
+    };
+
+    var ordreArmes = ["AK47", "AK-U", "PL", "UZI", "FAP"];
+    ordreArmes.forEach(function(nomArme) {
+      var a = state.armesInv.find(function(item) { return item.nom === nomArme; });
+      if (!a) return;
+
+      var tot = (a.qg || 0) + (a.a1 || 0) + (a.a2 || 0) + (a.a3 || 0) + (a.a4 || 0);
+      var isBig = (nomArme === "AK47" || nomArme === "AK-U");
+
+      var box = document.createElement("div");
+      box.style.background = "var(--bg)";
+      box.style.border = "1px solid var(--border)";
+      box.style.borderRadius = "5px";
+      box.style.padding = isBig ? "8px 10px" : "6px 8px";
+      box.style.textAlign = "center";
+      box.style.gridColumn = isBig ? "span 3" : "span 2";
+
+      var base = "images/" + imgFiles[nomArme];
+      var imgHeight = isBig ? "48px" : "30px";
+      var visualHtml = '<img src="' + base + '.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src=\'' + base + '.jpg\';}else if(this.dataset.t==1){this.dataset.t=2;this.src=\'' + base + '.webp\';}else{this.style.display=\'none\';}" style="height:' + imgHeight + ';max-width:100%;object-fit:contain;margin-bottom:4px;">';
+
+      box.innerHTML =
+        visualHtml +
+        '<div style="font-size:' + (isBig ? "12px" : "11px") + ';color:var(--muted);font-weight:600;">' + a.nom + '</div>' +
+        '<div style="font-size:' + (isBig ? "15px" : "13px") + ';font-weight:bold;color:' + (tot >= a.focus ? "#4ade80" : "#f59e0b") + ';">' + tot + ' <span style="font-size:10px;color:var(--muted);">/ ' + a.focus + '</span></div>';
+      armVis.appendChild(box);
+    });
+  }
+function toggleDelMembres(btn) {
+  var tbl = document.getElementById("tbl-membres");
+  tbl.classList.toggle("show-del");
+  if (tbl.classList.contains("show-del")) {
+    btn.style.background = "var(--accent)";
+    btn.style.color = "#fff";
+    btn.textContent = "Terminer";
+  } else {
+    btn.style.background = "";
+    btn.style.color = "";
+    btn.textContent = "Supprimer";
+  }
+}
+document.addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && e.target && e.target.isContentEditable) {
+    e.preventDefault();
+    var cell = e.target;
+    var tr = cell.closest("tr");
+    var tbody = tr ? tr.parentElement : null;
+    var tbl = tbody ? tbody.closest("table") : null;
+    var colIndex = cell.cellIndex;
+    var rowIndex = tbody ? Array.prototype.indexOf.call(tbody.children, tr) : -1;
+
+    var tblId = tbl ? tbl.id : "";
+    var cardIndex = -1;
+    if (!tblId && tbl && tbl.closest("#coffres-container")) {
+      var cards = Array.prototype.slice.call(document.querySelectorAll("#coffres-container .card"));
+      cardIndex = cards.indexOf(tbl.closest(".card"));
+    }
+
+    cell.blur();
+
+    if (rowIndex !== -1) {
+      setTimeout(function() {
+        var targetTbl = tblId ? document.getElementById(tblId) : null;
+        if (!targetTbl && cardIndex !== -1) {
+          var cards = document.querySelectorAll("#coffres-container .card");
+          if (cards[cardIndex]) targetTbl = cards[cardIndex].querySelector("table");
+        }
+        if (targetTbl) {
+          var newTbody = targetTbl.querySelector("tbody");
+          if (newTbody && newTbody.children[rowIndex + 1]) {
+            var nextCell = newTbody.children[rowIndex + 1].children[colIndex];
+            if (nextCell && nextCell.isContentEditable) {
+              nextCell.focus();
+              var range = document.createRange();
+              range.selectNodeContents(nextCell);
+              var sel = window.getSelection();
+              sel.removeAllRanges();
+              sel.addRange(range);
+            }
+          }
+        }
+      }, 20);
+    }
+  }
+});
+
+var showPoidsGlobal = false;
+
+function togglePoidsGlobal(btn) {
+  showPoidsGlobal = !showPoidsGlobal;
+  btn.textContent = showPoidsGlobal ? "Masquer Poids" : "Afficher Poids";
+  btn.style.background = showPoidsGlobal ? "#ea580c" : "rgba(0,0,0,0.4)";
+  btn.style.color = showPoidsGlobal ? "#fff" : "#fdba74";
+  document.querySelectorAll(".col-poids-global").forEach(function(el) {
+    el.style.display = showPoidsGlobal ? "table-cell" : "none";
+  });
+}
+var showDetailsCalc = false;
+
+function toggleDetailsCalc(btn) {
+  showDetailsCalc = !showDetailsCalc;
+  btn.textContent = showDetailsCalc ? "Masquer Détails" : "Détails (Poids/Prix)";
+  btn.style.background = showDetailsCalc ? "#2563eb" : "rgba(0,0,0,0.4)";
+  btn.style.color = showDetailsCalc ? "#fff" : "#93c5fd";
+  document.querySelectorAll(".col-details-calc").forEach(function(el) {
+    el.style.display = showDetailsCalc ? "table-cell" : "none";
+  });
+}
+   
+
+recalcAll();
+</script>
+</body>
+</html>
