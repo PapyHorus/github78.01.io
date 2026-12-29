@@ -2945,6 +2945,66 @@ recalcAll();
   });
 }
 
+  (function() {
+  var bar = document.createElement("div");
+  bar.id = "item-color-bar";
+  bar.style.cssText = "position:fixed;display:none;background:#1e222b;border:1px solid #e11d48;border-radius:6px;padding:5px 8px;gap:6px;align-items:center;z-index:9999;box-shadow:0 4px 12px rgba(0,0,0,0.6);";
+  var palette = ["#e4e7ec", "#f87171", "#fb923c", "#facc15", "#4ade80", "#38bdf8", "#a78bfa", "#f472b6"];
+  var currentObjName = null;
+
+  palette.forEach(function(hex) {
+    var sw = document.createElement("span");
+    sw.style.cssText = "width:16px;height:16px;border-radius:50%;cursor:pointer;display:inline-block;border:1px solid rgba(255,255,255,0.4);background:" + hex + ";";
+    sw.onmousedown = function(e) {
+      e.preventDefault();
+      if (!currentObjName) return;
+      var item = state.bdd.find(function(b) { return b.nom.toLowerCase() === currentObjName.toLowerCase(); });
+      if (item) {
+        item.color = (hex === "#e4e7ec") ? "" : hex;
+        recalcAll();
+      }
+      bar.style.display = "none";
+    };
+    bar.appendChild(sw);
+  });
+
+  var customInp = document.createElement("input");
+  customInp.type = "color";
+  customInp.title = "Couleur personnalisée";
+  customInp.style.cssText = "width:22px;height:20px;padding:0;border:none;background:transparent;cursor:pointer;";
+  customInp.oninput = function() {
+    if (!currentObjName) return;
+    var item = state.bdd.find(function(b) { return b.nom.toLowerCase() === currentObjName.toLowerCase(); });
+    if (item) {
+      item.color = this.value;
+      recalcAll();
+    }
+  };
+  bar.appendChild(customInp);
+  document.body.appendChild(bar);
+
+  document.addEventListener("click", function(e) {
+    var cell = e.target.closest("td");
+    if (cell && cell.cellIndex === 0 && cell.closest("#coffres-container, #tbl-recel-global, #tbl-calc-recel, #tbl-bdd")) {
+      var nom = cell.innerText.trim();
+      var item = state.bdd.find(function(b) { return b.nom.toLowerCase() === nom.toLowerCase(); });
+      if (item) {
+        currentObjName = item.nom;
+        customInp.value = item.color || "#e4e7ec";
+        var rect = cell.getBoundingClientRect();
+        bar.style.left = Math.min(window.innerWidth - 230, rect.left) + "px";
+        bar.style.top = Math.max(8, rect.top - 36) + "px";
+        bar.style.display = "flex";
+        return;
+      }
+    }
+    if (!bar.contains(e.target)) {
+      bar.style.display = "none";
+    }
+  });
+})();
+
+
 </script>
 
 </body>
