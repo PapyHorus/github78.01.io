@@ -2293,7 +2293,74 @@ var tdPhase = document.createElement("td");
     }
 
 }
+function renderBdd() {
+  var tbody = document.querySelector("#tbl-bdd tbody");
+  if (!tbody) return;
+  tbody.innerHTML = "";
 
+  state.bdd.forEach(function(b, bi) {
+    var tr = document.createElement("tr");
+    if (b.color) tr.style.color = b.color;
+
+    var tdNom = document.createElement("td");
+    tdNom.contentEditable = "true";
+    tdNom.textContent = b.nom;
+    tdNom.onblur = function() { renameBddItem(bi, this.innerText); };
+
+    var tdCol = document.createElement("td");
+    tdCol.className = "center";
+    var inpCol = document.createElement("input");
+    inpCol.type = "color";
+    inpCol.value = b.color || "#e4e7ec";
+    inpCol.style.width = "28px";
+    inpCol.style.height = "22px";
+    inpCol.style.padding = "0";
+    inpCol.style.border = "none";
+    inpCol.style.background = "transparent";
+    inpCol.style.cursor = "pointer";
+    inpCol.onchange = function() {
+      state.bdd[bi].color = this.value;
+      recalcAll();
+    };
+    tdCol.appendChild(inpCol);
+
+    var tdPoids = document.createElement("td");
+    tdPoids.className = "num";
+    tdPoids.contentEditable = "true";
+    tdPoids.textContent = b.poids;
+    tdPoids.onblur = function() {
+      state.bdd[bi].poids = parseNum(this.innerText);
+      recalcAll();
+    };
+
+    tr.append(tdNom, tdCol, tdPoids);
+
+    for (var p = 0; p < 16; p++) {
+      var tdP = document.createElement("td");
+      tdP.className = "num";
+      tdP.contentEditable = "true";
+      tdP.textContent = b.prix[p] || 0;
+      tdP.onblur = (function(pIdx) {
+        return function() {
+          state.bdd[bi].prix[pIdx] = parseNum(this.innerText);
+          recalcAll();
+        };
+      })(p);
+      tr.appendChild(tdP);
+    }
+
+    var tdDel = document.createElement("td");
+    tdDel.className = "center";
+    var btn = document.createElement("button");
+    btn.className = "btn-del";
+    btn.textContent = "✕";
+    btn.onclick = function() { deleteBddItem(bi); };
+    tdDel.appendChild(btn);
+    tr.appendChild(tdDel);
+
+    tbody.appendChild(tr);
+  });
+}
 function addBddItem() {
   state.bdd.push({ nom: "Nouvel Item", poids: 0.1, prix: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0] });
   recalcAll();
